@@ -93,6 +93,41 @@ minimum memory requirements. The experiment's evidence and reproduction guide
 record the configuration, paging and other limitations. These results are not
 directly comparable with the 512 MiB MariaDB studies above.
 
+## Spring Boot vs CoilBase preview 3 on HotSpot and OpenJ9 (256 MiB Debian)
+
+A separate [published experiment](https://pvrlabs.xyz/java-performance/experiments/openj9-vs-hotspot-256mb.html)
+repeated the same quote API comparison on Java 25 under two JVMs: Temurin
+(HotSpot) and IBM Semeru (Eclipse OpenJ9 0.63.0). The applications were the
+packaged jars from the Alpine experiment bundle: Spring Boot 4.1.1 with Spring
+JDBC and Jex + CoilBase 0.1.0-preview3, with file-backed H2 and a Hikari pool.
+The guest had one vCPU, 256 MiB allocated RAM and a 512 MiB swapfile. Each
+configuration had one accepted load run, and the guest was not rebooted between
+runs.
+
+| Metric | Spring JDBC, HotSpot | Spring JDBC, OpenJ9 | Jex + CoilBase, HotSpot | Jex + CoilBase, OpenJ9 |
+| --- | ---: | ---: | ---: | ---: |
+| Cold readiness (s) | 10 | 21 | 3 | 8 |
+| Idle RSS + swap (MiB) | 184.8 | 103.3 | 90.6 | 79.6 |
+| Load RSS + swap (MiB) | 189.2 | 141.3 | 92.8 | 89.9 |
+
+CoilBase's footprint advantage over Spring Boot held on both JVMs. Under load,
+Spring Boot used about twice CoilBase's RSS plus swap sum on HotSpot and about
+1.6 times on OpenJ9. OpenJ9 narrowed the gap by cutting Spring Boot's swap use
+from 70.6 to 19.4 MiB, while CoilBase's own load-time footprint was nearly
+identical across JVMs. Cold readiness was slower on OpenJ9 (8 seconds for
+CoilBase, 21 for Spring Boot); a second CoilBase start with a warm shared class
+cache matched HotSpot's 3-second readiness.
+
+RSS and swap are separate nine-sample medians of the process's `VmRSS` and
+`VmSwap`; their sum is a rough accounting indicator, not physical RAM occupied.
+Spring Boot's swap means its load-time RSS does not represent its full memory
+requirement. The OpenJ9 CoilBase columns are the cold-cache run; the warm rerun
+covered idle only (73.7 MiB idle sum, 3-second readiness). These numbers are not
+comparable with the 512 MiB MariaDB snapshot above or the Alpine results, which
+used an explicit Serial GC, a rebooted guest and a longer mixed workload. The
+[experiment record](https://github.com/PVRLabs/experiments/tree/main/java/coilbase-debian-256)
+contains the method and captured data.
+
 ## PetClinic and AOT caching
 
 In a separate PetClinic experiment, Spring Boot's combined Spring AOT and JDK
