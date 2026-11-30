@@ -11,8 +11,6 @@ import pvrlabs.coilbase.SqlStatement;
 
 /**
  * Executes handle-free transaction callbacks directly, without a database.
- * TODO: Move testing support to a separate coilbase-testing Maven module before the first
- * stable release, preserving this package and keeping it out of production dependencies.
  */
 public class TestRepositoryContext implements RepositoryContext {
     private UnsupportedOperationException unsupported() {

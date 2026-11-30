@@ -1,6 +1,6 @@
 # Migrate a Spring Boot JDBC application to CoilBase and Jex
 
-This guide shows how to migrate a Spring MVC and JDBC application to CoilBase with Avaje Jex while preserving its HTTP and database behavior. It uses CoilBase Preview 5. The examples are drawn from a quote-ingestion service and a portfolio application with holdings, valuation, and transactional edits.
+This guide shows how to migrate a Spring MVC and JDBC application to CoilBase with Avaje Jex while preserving its HTTP and database behavior. The examples were validated with CoilBase Preview 5. The examples are drawn from a quote-ingestion service and a portfolio application with holdings, valuation, and transactional edits.
 
 Start with the [CoilBase installation instructions](../README.md#installation) and the [Spring Boot comparison](comparison-with-spring-boot.md).
 

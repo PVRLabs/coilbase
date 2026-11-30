@@ -98,7 +98,9 @@ public abstract class CoilBaseJexApplication {
             configureMonitoringIfEnabled(jex);
             jex.port(port);
             jex.lifecycle().onShutdown(this::closeOwnedResources);
-            return jex.start();
+            var server = jex.start();
+            if (monitoring != null) monitoring.startDatabaseChecks();
+            return server;
         } catch (RuntimeException | Error failure) {
             try {
                 closeOwnedResources();

@@ -76,7 +76,7 @@ For a smaller starting point, see [Hello CoilBase](examples/hello-coilbase).
 
 ## Installation
 
-Preview artifacts are hosted in the public PVR Labs Maven repository on GitHub,
+Release artifacts are hosted in the public PVR Labs Maven repository on GitHub,
 not Maven Central.
 See [repository options](docs/deployment.md#maven-repository-access) for restricted environments.
 
@@ -98,7 +98,7 @@ Then add Core (Java 17+) to your dependencies:
 <dependency>
   <groupId>xyz.pvrlabs</groupId>
   <artifactId>coilbase-core</artifactId>
-  <version>0.1.0-preview5</version>
+  <version>0.1.0</version>
 </dependency>
 ```
 
@@ -111,12 +111,13 @@ repositories {
 }
 
 dependencies {
-    implementation("xyz.pvrlabs:coilbase-core:0.1.0-preview5")
+    implementation("xyz.pvrlabs:coilbase-core:0.1.0")
 }
 ```
 
-For the optional Jex integration (Java 21+), use `xyz.pvrlabs:coilbase-jex:0.1.0-preview5`
-instead; it includes Core. This is a preview, and APIs may change.
+For the optional Jex integration (Java 21+), use `xyz.pvrlabs:coilbase-jex:0.1.0`.
+It includes Core. See the [release notes](RELEASE_NOTES.md) for compatibility
+expectations.
 Applications supply their own JDBC driver, datasource or pool, and row mappers.
 See [Database Configuration](docs/database-configuration.md) for H2, PostgreSQL
 with HikariCP, schema scripts and datasource ownership.

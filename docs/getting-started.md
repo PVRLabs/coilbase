@@ -20,8 +20,8 @@ java -jar examples/hello-coilbase/target/hello-coilbase.jar
 ```
 
 The example POM configures `https://pvrlabs.github.io/maven/` and declares
-`xyz.pvrlabs:coilbase-core:0.1.0-preview5` and
-`xyz.pvrlabs:coilbase-jex:0.1.0-preview5`. For your own project, see the
+`xyz.pvrlabs:coilbase-core:0.1.0` and
+`xyz.pvrlabs:coilbase-jex:0.1.0`. For your own project, see the
 [repository configuration and dependencies](../README.md#installation).
 
 The example POM configures `avaje-http-jex-generator` on Maven's annotation
@@ -190,5 +190,4 @@ this introduction keeps the database embedded and configuration minimal.
 For service unit tests, `new pvrlabs.coilbase.testing.TestRepositoryContext()` runs
 handle-free `transactional` callbacks immediately, so only repository collaborators need
 mocking. It does not provide SQL, handles, rollback, or database isolation; use the H2
-integration tests for those behaviors. Testing support currently ships in Core and is
-expected to move to a separate `coilbase-testing` module before the first stable release.
+integration tests for those behaviors. Testing support ships in Core in 0.1.0.

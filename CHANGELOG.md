@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.1.0
+
+- First stable release of Core and the optional Avaje Jex integration.
+- Start automatic database health checks after Jex completes startup.
+- Document StatLite collection and database recovery using Market Replay Portfolio.
+- Update Jackson to 2.22.4 and the test and example dependencies to H2 2.5.252,
+  HikariCP 7.1.0, and Javalin 7.2.4.
+
 ## [0.1.0-preview5](https://github.com/PVRLabs/coilbase/releases/tag/0.1.0-preview5) — 2026-11-15
 
 ### Added

@@ -1,6 +1,7 @@
 package pvrlabs.coilbase.jex;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
+import io.avaje.jex.AppLifecycle;
 import io.avaje.jex.Jex;
 import io.avaje.jex.http.NotFoundException;
 import java.net.URI;
@@ -11,6 +12,7 @@ import java.lang.reflect.InvocationTargetException;
 import java.lang.reflect.Proxy;
 import java.sql.SQLException;
 import java.util.concurrent.atomic.AtomicBoolean;
+import java.util.concurrent.atomic.AtomicReference;
 import java.util.concurrent.atomic.AtomicInteger;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.TimeUnit;
@@ -111,11 +113,16 @@ class MonitoringIT {
         var available = new AtomicBoolean(true);
         var connections = new AtomicInteger();
         var initialCheck = new CountDownLatch(1);
+        var lifecycle = new AtomicReference<AppLifecycle>();
+        var firstCheckAfterStartup = new AtomicBoolean();
         var source = (DataSource) Proxy.newProxyInstance(getClass().getClassLoader(), new Class<?>[]{DataSource.class},
                 (proxy, method, args) -> {
                     if (method.getName().equals("getConnection")) {
-                        connections.incrementAndGet();
-                        initialCheck.countDown();
+                        if (connections.incrementAndGet() == 1) {
+                            var appLifecycle = lifecycle.get();
+                            firstCheckAfterStartup.set(appLifecycle != null && appLifecycle.isReady());
+                            initialCheck.countDown();
+                        }
                         if (!available.get()) throw new SQLException("database unavailable");
                     }
                     try { return method.invoke(h2, args); }
@@ -123,9 +130,14 @@ class MonitoringIT {
                 });
         var app = new App() {
             @Override protected DataSource createPrimaryDataSource() { return source; }
+            @Override protected void registerRoutes(Jex jex) {
+                lifecycle.set(jex.lifecycle());
+                super.registerRoutes(jex);
+            }
         };
         server = app.enableMonitoring().start(0);
         assertTrue(initialCheck.await(5, TimeUnit.SECONDS));
+        assertTrue(firstCheckAfterStartup.get(), "Database sampling must wait until Jex is ready");
         app.monitoring.refreshDatabaseHealth();
         assertEquals("UP", mapper.readTree(get("/statlite/metrics").body()).path("database_status").asText());
         int checked = connections.get();

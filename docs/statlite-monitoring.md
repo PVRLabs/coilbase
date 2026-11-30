@@ -22,9 +22,8 @@ request counts, HTTP errors, latency, and JVM heap usage](assets/statlite-dashbo
 
 *StatLite v0.8.0 displaying a five-minute Market Replay Portfolio workload.*
 
-This experimental integration may change. `coilbase-core` includes
-`pvrlabs.coilbase.monitoring.StatLiteMetrics`, a process-local, opt-in helper
-for the
+`coilbase-core` includes `pvrlabs.coilbase.monitoring.StatLiteMetrics`, a
+process-local, opt-in helper for the
 [StatLite Metrics v1 contract](https://github.com/PVRLabs/statlite/blob/main/docs/statlite-metrics-v1.md).
 It has no HTTP, JSON, or StatLite runtime dependency. Create one instance per
 application process, record each completed application request once, and serve
@@ -61,9 +60,10 @@ the actual response status, whichever mapping the application chooses.
 The example above does not configure a primary datasource, so its response omits
 `database_status`. When a primary datasource is configured, monitoring reports
 its health automatically, with no additional configuration. A background check
-runs initially and then 60 seconds after each completed check; scrapes use the
-cached result. The field is omitted until the first check completes; failures
-report `DOWN` until a later check succeeds. Application status remains independent.
+starts after Jex starts and runs again 60 seconds after each completed check.
+Scrapes use the cached result. The field is omitted until the first check
+completes. Failures report `DOWN` until a later check succeeds. Application
+status remains independent.
 The sampler stops on shutdown; a JDBC driver that ignores interruption may take
 longer to finish an in-progress connection or query.
 

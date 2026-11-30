@@ -26,7 +26,15 @@ final class JexMonitoring {
             thread.setDaemon(true);
             return thread;
         });
-        if (checks != null) checks.scheduleWithFixedDelay(this::refreshDatabaseHealth, 0, 60, TimeUnit.SECONDS);
+    }
+
+    void startDatabaseChecks() {
+        if (checks == null) return;
+        synchronized (checks) {
+            if (!checks.isShutdown()) {
+                checks.scheduleWithFixedDelay(this::refreshDatabaseHealth, 0, 60, TimeUnit.SECONDS);
+            }
+        }
     }
 
     synchronized void refreshDatabaseHealth() {
@@ -34,7 +42,10 @@ final class JexMonitoring {
     }
 
     void close() {
-        if (checks != null) checks.shutdownNow();
+        if (checks == null) return;
+        synchronized (checks) {
+            checks.shutdownNow();
+        }
     }
 
     void install(Jex jex) {

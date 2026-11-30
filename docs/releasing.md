@@ -16,7 +16,8 @@ for compact Maven output; use `mvn` in its place if unavailable.
    `python3 scripts/verify-consumers.py`. The consumer check stages the complete
    reactor and resolves it from separate projects with empty Maven caches.
 2. Commit the release source and documentation, push it, and tag that exact
-   commit. Create a GitHub prerelease in `PVRLabs/coilbase` with release notes.
+   commit. Create a GitHub release in `PVRLabs/coilbase` with release notes.
+   Mark preview versions as prereleases.
    Upload these seven files, using the chosen version in every filename:
    `coilbase-parent-VERSION.pom`, and the POM, JAR and sources JAR for each of
    `coilbase-core` and `coilbase-jex`. Copy original project POMs to the matching
