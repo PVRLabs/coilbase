@@ -17,10 +17,10 @@ that polls the application, stores measurements, and serves a dashboard. It
 gives small deployments basic metrics and health visibility without operating a
 Prometheus and Grafana stack.
 
-![StatLite dashboard showing request traffic, latency, and JVM metrics over
-time](assets/statlite-dashboard.webp)
+![StatLite dashboard for Market Replay Portfolio showing app and database health,
+request counts, HTTP errors, latency, and JVM heap usage](assets/statlite-dashboard.webp)
 
-*Example dashboard from the StatLite project, fed by a sample application.*
+*StatLite v0.8.0 displaying a five-minute Market Replay Portfolio workload.*
 
 This experimental integration may change. `coilbase-core` includes
 `pvrlabs.coilbase.monitoring.StatLiteMetrics`, a process-local, opt-in helper
@@ -29,7 +29,7 @@ for the
 It has no HTTP, JSON, or StatLite runtime dependency. Create one instance per
 application process, record each completed application request once, and serve
 its snapshot using the application's JSON mapper. These examples were checked
-with Jex 3.6 and Javalin 7.2.3; adapt the wiring to the versions and error
+with Jex 3.6 and Javalin 7.2.4; adapt the wiring to the versions and error
 handlers in your application. Jex requires Java 21.
 
 ## Avaje Jex
@@ -180,6 +180,27 @@ The optional slow suite also tests collection by StatLite using a temporary
 SQLite database. To run it locally, provide the executable and run
 `STATLITE_BIN=/path/to/statlite mvn -Pslow-tests verify`. The regular Maven suite
 does not require StatLite; CI provisions it only for the slow-tests job.
+
+## Market Replay Portfolio validation
+
+The CoilBase Jex port of Market Replay Portfolio ran with CoilBase
+0.1.0-preview5, Temurin 25, H2 2.5.250 in a separate TCP server process, and
+StatLite v0.8.0 polling every five seconds on macOS. The application enabled
+monitoring with `enableMonitoring()`.
+
+The seeded workload sent 20 requests per second for five minutes across
+portfolio reads, holding edits, valuations, and quote reads. All 6,000
+workload requests succeeded, including 1,473 holding edits. A separate request
+for a nonexistent portfolio returned 404. StatLite recorded the 6,001-request
+increase, the single 404, and no 5xx responses during the workload. Its
+interval charts showed about 100 requests per full poll interval, average
+request latency, and JVM heap usage. StatLite also collected JVM uptime.
+
+In a separate outage check, stopping H2 caused a database-backed request to
+return HTTP 500. StatLite recorded the 5xx and continued collecting metrics
+while database health changed to `DOWN` and application status stayed `UP`.
+After H2 restarted, database health returned to `UP` and the same route
+succeeded using the original application process.
 
 ## Other monitoring integrations
 

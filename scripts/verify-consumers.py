@@ -56,7 +56,7 @@ for module in ("core", "jex"):
     if module == "core":
         assert "com.fasterxml.jackson" not in tree and "io.avaje" not in tree, tree
     else:
-        assert "jackson-datatype-jsr310:jar:2.21.5:compile" in tree, tree
+        assert "jackson-datatype-jsr310:jar:2.22.4:compile" in tree, tree
     reports = [ET.parse(p).getroot() for p in (consumer / "target/surefire-reports").glob("TEST-*.xml")]
     assert reports and all(int(r.get("failures", 0)) + int(r.get("errors", 0)) + int(r.get("skipped", 0)) == 0 for r in reports)
     summary[module] = {"tests": sum(int(r.get("tests", 0)) for r in reports),
