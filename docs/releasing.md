@@ -96,3 +96,17 @@ hosting directory and publication state.
   repository using separate fresh caches, including parent POM resolution.
 - The regular build, Hello example, metrics fixture, staged consumer checks and
   StatLite slow suite passed before publication.
+
+## 0.1.0 publication record — 2026-11-30 UTC
+
+- [GitHub release](https://github.com/PVRLabs/coilbase/releases/tag/0.1.0)
+  and [merged pointer submission](https://github.com/PVRLabs/maven-repo/pull/7).
+- Release source: `c0d35aaebba39421d55f060dca4df55982ffee6e`. CI and the Native
+  Image smoke workflow passed on that commit.
+- Publication audit: [PVRLabs/maven-repo commit `7ed49b2`](https://github.com/PVRLabs/maven-repo/commit/7ed49b2073913c3294eb6c4d74a51137d67b65ff).
+- Hosted Maven files: [PVRLabs/pvrlabs.github.io commit `07219a9`](https://github.com/PVRLabs/pvrlabs.github.io/commit/07219a9ae21568eb8bf9d82d2e4bb832075d886b).
+- All seven public files and their SHA-256 checksum files matched the release
+  digests. Standalone Core (Java 17) and Jex (Java 21) verification passed
+  against the public Maven repository with separate fresh caches and strict
+  checksum checking. Both consumers resolved the parent POM from the public
+  repository.
