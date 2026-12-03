@@ -13,15 +13,11 @@ The application structure is familiar to Spring Boot developers: repositories
 for data access, services for business logic, and MVC-style controller → service →
 repository organization. Controllers and routes use the HTTP framework's native APIs.
 
-Jdbi handles persistence; CoilBase adds repository conveniences, SQL dialect
-overrides and explicit rollback-only marking. Core is independent of HTTP frameworks
-and DI containers, so repositories, services, SQL and business logic can be reused
-across hosts with adaptation at the framework boundary. Optional Avaje Jex integration
-supplies HTTP startup, JSON and error-handling conveniences without hiding native
-Jex APIs. Jex is the recommended starting point because its integration is straightforward;
-for Jex applications, start with annotated
-Avaje HTTP controllers with generated routing adapters registered explicitly.
-Native Jex routes remain available for custom endpoints.
+CoilBase builds on Jdbi for persistence, adding repository and transaction
+management conveniences. Core is independent of HTTP frameworks and DI containers,
+keeping your business logic and data access portable. The optional Avaje Jex
+integration is the recommended starting point, providing HTTP startup, JSON and
+error handling without hiding native Jex APIs.
 
 Experiments have used Avaje Jex, Javalin and Micronaut. Read about
 [framework integrations and portability](docs/framework-integrations.md).
@@ -30,18 +26,31 @@ Coming from Spring Boot? See [CoilBase vs Spring Boot](docs/comparison-with-spri
 for architectural trade-offs, and the [Spring Boot migration guide](docs/spring-boot-migration.md)
 for practical migration steps.
 
+### Minimal lock-in
+
+CoilBase is intentionally small enough to understand, adapt, or fork. Use it as
+a lightweight application foundation or as a blueprint for your own architecture.
+Your application uses explicit SQL, ordinary Java classes and native HTTP
+framework APIs. If you ever decide to move away from CoilBase, you can retain
+your application architecture and replace CoilBase-specific conveniences with
+direct use of Jdbi and your preferred HTTP framework.
+
 ### Lightweight runtime
 
 CoilBase is designed for resource-constrained Java deployments. In exploratory
-experiments on 512 MiB local VMs, complete CoilBase applications had these median
-application RSS measurements across two workload runs:
+experiments on 512 MiB local VMs, an early CoilBase prototype with Jex used
+**approximately 37% less memory** than Spring Boot + Spring JDBC for the same
+workload on HotSpot, without native compilation or AOT optimization.
 
-- **33–51 MiB** with Avaje Jex and GraalVM Native Image.
-- **58–59 MiB** with Javalin and GraalVM Native Image.
-- **116 MiB** with Avaje Jex on HotSpot JDK 27.
+| Runtime | Spring Boot + Spring JDBC | Jex + CoilBase | Javalin + CoilBase |
+| --- | ---: | ---: | ---: |
+| HotSpot JDK 27 | 181–188 MiB | 116 MiB | 121–136 MiB |
+| GraalVM Native Image | 84–85 MiB | 33–51 MiB | 58–59 MiB |
 
-These are workload medians, not framework overhead or guaranteed memory requirements.
-Results depend on the application, runtime configuration and deployment. See the
+The figures are median application resident set size (RSS) measurements from two
+workload runs using an early CoilBase prototype. They describe the memory use of
+the complete benchmark applications. Memory requirements depend on the application,
+runtime configuration and deployment. See the
 [runtime comparisons](docs/benchmarks.md) for methodology, other frameworks and limitations.
 
 ## A small example
