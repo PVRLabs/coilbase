@@ -190,6 +190,14 @@ parent POM and both modules; applications depend only on the modules they need.
 Optional [StatLite monitoring](docs/statlite-monitoring.md) provides HTTP and JVM
 metrics, plus automatic primary database health for Jex applications.
 
+## AI applications
+
+Build AI-powered applications without Spring AI or additional CoilBase modules.
+LangChain4j supports chat, structured output, tool calling, RAG, conversation
+memory and more.
+
+[LangChain4j integration guide](docs/langchain4j.md)
+
 ## Development
 
 See [Development Principles](docs/development-principles.md) for the architectural
