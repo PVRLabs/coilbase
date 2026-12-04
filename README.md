@@ -26,6 +26,8 @@ Coming from Spring Boot? See [CoilBase vs Spring Boot](docs/comparison-with-spri
 for architectural trade-offs, and the [Spring Boot migration guide](docs/spring-boot-migration.md)
 for practical migration steps.
 
+Explicit wiring and plain SQL keep application behavior easy to understand and maintain, whether working manually or with AI coding assistants.
+
 ### Minimal lock-in
 
 CoilBase is intentionally small enough to understand, adapt, or fork. Use it as
