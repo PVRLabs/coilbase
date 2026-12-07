@@ -24,11 +24,35 @@ The example POM configures `https://pvrlabs.github.io/maven/` and declares
 `xyz.pvrlabs:coilbase-jex:0.1.0`. For your own project, see the
 [repository configuration and dependencies](../README.md#installation).
 
-The example POM configures `avaje-http-jex-generator` on Maven's annotation
-processor path, with processing explicitly enabled for JDK 21 and newer. It generates
-`GreetingController$Route` under `target/generated-sources/annotations`, then compiles
-it with the application. No DI container or runtime controller discovery is needed.
-The generator is a build dependency, not a shipped runtime dependency.
+### Maven setup for annotated controllers
+
+> [!NOTE]
+> CoilBase recommends declarative Avaje HTTP controllers as a starting
+> point because they offer a familiar programming model for Spring MVC
+> developers. If you prefer mapping routes directly using the native
+> Jex API, you can skip this section. Both styles are supported and
+> can coexist in the same application.
+
+Declarative Jex controllers use `io.avaje:avaje-http-api` for HTTP annotations
+and `io.avaje:avaje-http-jex-generator` as a Maven annotation processor. Use
+the same Avaje HTTP version for both.
+
+The [Hello CoilBase POM](../examples/hello-coilbase/pom.xml) shows the complete
+configuration.
+
+- Add `avaje-http-api` and exclude `avaje-http-inject-plugin`.
+- Add `jakarta.inject:jakarta.inject-api` with `provided` scope for the
+  generated adapter's `@Singleton` metadata.
+- Set `<parameters>true</parameters>` in the Maven Compiler Plugin to retain
+  Java method parameter names in the compiled classes.
+- Put `avaje-http-jex-generator` on the Maven Compiler Plugin's annotation
+  processor path and explicitly enable annotation processing with `<proc>full</proc>`.
+
+The processor generates `GreetingController$Route` under
+`target/generated-sources/annotations`, and Maven compiles it with the application.
+The application registers the adapter explicitly, so it needs no DI container or
+runtime controller discovery. The generator stays on the build-time processor path
+and is omitted from the runtime dependencies.
 
 The build copies runtime dependencies into `target/lib/`, referenced by the JAR
 manifest. Keep that directory beside the JAR. The server starts on port 8080;
@@ -156,14 +180,9 @@ see [datasource ownership](database-configuration.md#ownership-and-shutdown).
 
 ## 4. Adapt it
 
-The [example POM](../examples/hello-coilbase/pom.xml) declares
-`xyz.pvrlabs:coilbase-core`, `xyz.pvrlabs:coilbase-jex`, HikariCP, H2 and Avaje HTTP's
-annotation API. Core remains independent of HTTP and annotation processing. Generated adapters'
-Jakarta Inject annotations are compile-time metadata (`provided` scope), not a DI
-runtime; the optional Avaje HTTP Inject plugin is excluded. Jex supplies HTTP,
-Jackson and Java time support; it is optional for other applications. Keep Core,
-repositories and services when choosing another HTTP host, and write that host's
-routes and startup wiring yourself.
+Jex supplies HTTP, Jackson and Java time support. Core remains independent of
+HTTP and annotation processing. If you choose another HTTP host, keep Core,
+repositories and services and write that host's routes and startup wiring.
 
 For Jex, annotated controllers are the recommended application structure. Native
 routes can coexist with them, for example `jex.get("/ping", ctx -> ctx.text("pong"))`
