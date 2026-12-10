@@ -192,6 +192,11 @@ parent POM and both modules; applications depend only on the modules they need.
 Optional [StatLite monitoring](docs/statlite-monitoring.md) provides HTTP and JVM
 metrics, plus automatic primary database health for Jex applications.
 
+## OAuth2 and OpenID Connect
+
+Protect a Jex REST API with JWT access tokens and application-owned scope checks.
+See the [OAuth2 integration guide](docs/oauth2.md) for the runnable recipe and browser login alternatives.
+
 ## AI applications
 
 Build AI-powered applications without Spring AI or additional CoilBase modules.

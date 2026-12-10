@@ -1,0 +1,45 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="620" height="222" viewBox="0 0 620 222" role="img" aria-labelledby="title desc">
+  <title id="title">OAuth2 integration mean application RSS</title>
+  <desc id="desc">Baseline CoilBase and Jex: 73.67 MiB. With initialized Nimbus JWT validation and JWKS cache: 81.97 MiB. Increase: 8.30 MiB, or 11.3 percent. Bars start at zero.</desc>
+  <style>
+    .canvas { fill: #f8fafc; }
+    .ink { fill: #172033; }
+    .muted { fill: #475569; }
+    .axis { stroke: #64748b; }
+    .base { fill: #93c5fd; }
+    .delta { fill: #2563eb; }
+    .emphasis { fill: #1d4ed8; }
+    @media (prefers-color-scheme: dark) {
+      .canvas { fill: #161b22; }
+      .ink { fill: #e6edf3; }
+      .muted { fill: #a8b3c2; }
+      .axis { stroke: #8897ac; }
+      .base { fill: #3b76b5; }
+      .delta { fill: #93c5fd; }
+      .emphasis { fill: #93c5fd; }
+    }
+  </style>
+  <rect class="canvas" width="620" height="222"/>
+  <g font-family="Arial, sans-serif">
+    <text class="ink" x="24" y="32" font-size="20" font-weight="bold">Mean application RSS</text>
+    <text class="emphasis" x="596" y="32" font-size="17" text-anchor="end" font-weight="bold">+8.30 MiB (+11.3%)</text>
+
+    <text class="ink" x="24" y="68" font-size="16">CoilBase + Jex baseline</text>
+    <rect class="base" x="24" y="78" width="353.616" height="20"/>
+    <text class="ink" x="388" y="94" font-size="16" font-weight="bold">73.67 MiB</text>
+
+    <text class="ink" x="24" y="132" font-size="16">With initialized Nimbus JWT/JWKS</text>
+    <rect class="base" x="24" y="142" width="353.616" height="20"/>
+    <rect class="delta" x="377.616" y="142" width="39.84" height="20"/>
+    <text class="ink" x="428" y="158" font-size="16" font-weight="bold">81.97 MiB</text>
+
+    <path class="axis" d="M24 183H504 M24 183v5 M144 183v5 M264 183v5 M384 183v5 M504 183v5" fill="none"/>
+    <g class="muted" font-size="13" text-anchor="middle">
+      <text x="24" y="206">0</text>
+      <text x="144" y="206">25</text>
+      <text x="264" y="206">50</text>
+      <text x="384" y="206">75</text>
+      <text x="504" y="206">100 MiB</text>
+    </g>
+  </g>
+</svg>

@@ -35,6 +35,7 @@ Javalin and Micronaut approaches were explored in experiments, not packaged as
 official CoilBase integration modules. The results apply to the tested applications
 and configurations, not arbitrary framework versions or deployment environments.
 For the packaged Jex path, follow [Getting Started](getting-started.md).
+For application-owned JWT authentication on Jex, see the [OAuth2 integration guide](oauth2.md).
 
 ## Benchmarks and experiments
 

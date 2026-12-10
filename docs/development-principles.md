@@ -113,3 +113,11 @@ database, runtime, workload and available headroom; a smoke test alone does not
 establish sustained reliability. Add testing infrastructure or complexity when
 it addresses a concrete risk, and revisit implementation choices as evidence
 changes.
+
+When practical, include a **Resource overhead** section in integration recipes.
+Compare application RSS with an equivalent baseline using the same workload and
+runtime settings. Exercise the integrated functionality, let both variants
+stabilize, and report the baseline, integrated RSS, and absolute and percentage
+difference. Link the readings and describe the environment, run count, and
+limitations. Treat this as a lightweight footprint check for incremental resource
+costs. See the [OAuth2 recipe](oauth2.md#resource-overhead) for an example.

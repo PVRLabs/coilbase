@@ -27,6 +27,8 @@ the application needs; an HTTP root response alone may not establish database re
 
 Spring Data repositories, JPA/Hibernate entity management, security, Actuator, scheduling annotations, and Spring's complete property and transaction propagation model do not have automatic drop-in migrations in the examples below. Inventory each feature in your application and choose an appropriate replacement or redesign; this guide does not establish equivalence for them.
 
+For applications that validate OAuth2 bearer tokens, see the [OAuth2 integration guide](oauth2.md) for an application-owned Jex filter and scope checks.
+
 ## Wire controllers, services and repositories
 
 Spring can discover components and inject their constructors. With CoilBase, construct the same layers in your application setup. For example, the Portfolio application creates its repositories, service and route handlers in `registerRoutes`:
