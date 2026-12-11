@@ -52,6 +52,14 @@ public abstract class CoilBaseJexApplication {
     private boolean monitoringEnabled;
     JexMonitoring monitoring;
     private boolean staticResourcesEnabled;
+    private boolean bannerEnabled = true;
+
+    /** Disables the startup banner. Call before starting the application. */
+    public final CoilBaseJexApplication disableBanner() {
+        if (started.get()) throw new IllegalStateException("Application already started");
+        bannerEnabled = false;
+        return this;
+    }
 
     /** Enables process-local StatLite metrics. Call before starting the application. */
     public final CoilBaseJexApplication enableMonitoring() {
@@ -89,6 +97,11 @@ public abstract class CoilBaseJexApplication {
     public final Jex.Server start(int port) {
         if (!started.compareAndSet(false, true)) throw new IllegalStateException("Application already started");
         try {
+            if (bannerEnabled) {
+                var version = CoilBaseJexApplication.class.getPackage().getImplementationVersion();
+                System.out.println("()\\()\\() CoilBase" + (version == null ? "" : " " + version)
+                        + " - Spring-like comfort, without the weight.");
+            }
             dataSource = createPrimaryDataSource();
             if (dataSource != null) {
                 var dialect = primaryDialect();

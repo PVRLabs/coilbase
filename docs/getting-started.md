@@ -19,10 +19,10 @@ mvn -f examples/hello-coilbase/pom.xml clean verify
 java -jar examples/hello-coilbase/target/hello-coilbase.jar
 ```
 
-The example POM configures `https://pvrlabs.github.io/maven/` and declares
-`xyz.pvrlabs:coilbase-core:0.1.0` and
-`xyz.pvrlabs:coilbase-jex:0.1.0`. For your own project, see the
-[repository configuration and dependencies](../README.md#installation).
+The root `mvn install` command installs the version from this checkout so the
+standalone example can resolve it. For your own project, use the latest stable
+release listed in the
+[installation instructions](../README.md#installation).
 
 ### Maven setup for annotated controllers
 
@@ -58,6 +58,15 @@ The build copies runtime dependencies into `target/lib/`, referenced by the JAR
 manifest. Keep that directory beside the JAR. The server starts on port 8080;
 set `PORT=8081` before the Java command to change it.
 For distribution and Linux service setup, see the [deployment guide](deployment.md).
+
+CoilBase Jex prints a one-line banner to standard output at startup.
+
+```text
+()\()\() CoilBase 0.1.1-SNAPSHOT - Spring-like comfort, without the weight.
+```
+
+The version is omitted when package metadata is unavailable. To suppress the
+banner, call `new HelloApplication().disableBanner().start()`.
 
 ## 2. Call the API
 

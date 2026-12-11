@@ -1,7 +1,14 @@
 # Releasing CoilBase artifacts
 
-Use one immutable version across the parent, core, Jex, examples and consumer
-fixtures. Preview tags use the Maven version, for example `0.1.0-preview2`.
+Use the same version across the parent, Core, Jex, examples and verification
+fixtures. After releasing `0.1.0`, use `0.1.1-SNAPSHOT` on the development branch.
+For the next release, set the version to `0.1.1` and tag that commit `0.1.1`.
+Immediately bump the development branch to `0.1.2-SNAPSHOT`. Preview tags use the
+Maven version, for example `0.1.0-preview2`.
+
+Keep public installation instructions on the latest stable version until the
+next release is published. Local examples and verification fixtures use the
+development branch version.
 
 [RepoLink](https://github.com/ejboy/agent-scripts#repolink) locates registered local
 repository checkouts.

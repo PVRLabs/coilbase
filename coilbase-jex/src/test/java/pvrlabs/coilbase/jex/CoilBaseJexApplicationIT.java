@@ -4,7 +4,9 @@ import static org.junit.jupiter.api.Assertions.*;
 
 import io.avaje.jex.Jex;
 import io.avaje.jex.http.ExceptionHandler;
+import java.io.ByteArrayOutputStream;
 import java.io.IOException;
+import java.io.PrintStream;
 import java.io.PrintWriter;
 import java.net.ServerSocket;
 import java.net.URI;
@@ -20,6 +22,8 @@ import java.util.logging.Logger;
 import javax.sql.DataSource;
 import org.h2.jdbcx.JdbcDataSource;
 import org.junit.jupiter.api.*;
+import org.junit.jupiter.api.parallel.ResourceLock;
+import org.junit.jupiter.api.parallel.Resources;
 import pvrlabs.coilbase.Dialects;
 import pvrlabs.coilbase.SqlStatement;
 
@@ -91,6 +95,43 @@ class CoilBaseJexApplicationIT {
                 .method(method, body == null ? HttpRequest.BodyPublishers.noBody() : HttpRequest.BodyPublishers.ofString(body))
                 .header("Content-Type", "application/json").build();
         return client.send(request, HttpResponse.BodyHandlers.ofString());
+    }
+
+    @Test
+    @ResourceLock(Resources.SYSTEM_OUT)
+    void defaultBannerPrintsOnceWithoutVersionMetadata() {
+        assertNull(CoilBaseJexApplication.class.getPackage().getImplementationVersion());
+        var app = new TestApp(databaseName);
+        app.withDataSource = false;
+        var output = new ByteArrayOutputStream();
+        var original = System.out;
+        try (var capture = new PrintStream(output)) {
+            System.setOut(capture);
+            server = app.start(0);
+            assertThrows(IllegalStateException.class, () -> app.start(0));
+            assertThrows(IllegalStateException.class, app::disableBanner);
+        } finally {
+            System.setOut(original);
+        }
+        assertEquals("()\\()\\() CoilBase - Spring-like comfort, without the weight."
+                + System.lineSeparator(), output.toString());
+    }
+
+    @Test
+    @ResourceLock(Resources.SYSTEM_OUT)
+    void bannerCanBeDisabledBeforeStartup() {
+        var app = new TestApp(databaseName);
+        app.withDataSource = false;
+        assertSame(app, app.disableBanner());
+        var output = new ByteArrayOutputStream();
+        var original = System.out;
+        try (var capture = new PrintStream(output)) {
+            System.setOut(capture);
+            server = app.start(0);
+        } finally {
+            System.setOut(original);
+        }
+        assertEquals("", output.toString());
     }
 
     @Test void staticResourcesAreDisabledByDefault() throws Exception {

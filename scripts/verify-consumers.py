@@ -38,6 +38,7 @@ for artifact in ("coilbase-parent", "coilbase-core", "coilbase-jex"):
     assert list((staging / "xyz/pvrlabs" / artifact).rglob("*.pom")), artifact
 
 ns = {"m": "http://maven.apache.org/POM/4.0.0"}
+version = ET.parse(root / "pom.xml").findtext("m:version", namespaces=ns)
 summary = {}
 for module in ("core", "jex"):
     consumer = run / (module + "-consumer")
@@ -50,8 +51,8 @@ for module in ("core", "jex"):
             "-Dscope=runtime", "-DoutputFile=target/runtime-dependencies.txt"], consumer)
     # These consumers have no parent and are outside the producer reactor. Maven
     # must fetch the library parent from the staged repository to resolve them.
-    parent = cache / "xyz/pvrlabs/coilbase-parent/0.1.0/coilbase-parent-0.1.0.pom"
-    assert parent.is_file(), "Library parent was not resolved"
+    parent = cache / "xyz/pvrlabs/coilbase-parent" / version
+    assert any(parent.glob("coilbase-parent-*.pom")), "Library parent was not resolved"
     tree = (consumer / "target/runtime-dependencies.txt").read_text()
     if module == "core":
         assert "com.fasterxml.jackson" not in tree and "io.avaje" not in tree, tree
