@@ -86,7 +86,7 @@ may update just after a client receives its response.
 
 ### Status accounting for empty responses
 
-**Availability:** Unreleased (0.2.0-SNAPSHOT).
+**Availability:** Since 0.2.0.
 
 For matched routes, monitoring uses the committed HTTP status when available.
 If a handler sets a status without writing a body, the filter uses that status

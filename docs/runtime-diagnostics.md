@@ -1,6 +1,6 @@
 # Experimental runtime diagnostics
 
-**Availability:** Unreleased (0.2.0-SNAPSHOT).
+**Availability:** Since 0.2.0.
 
 The published 0.1.0 artifacts do not include diagnostics. To try them, build
 the development checkout with `mvn install` and use its `coilbase-jex` version.
@@ -23,7 +23,7 @@ to distinguish pending work from failures and confirm progress across two reads.
 
 ## Register a contributor
 
-**Availability:** Unreleased (0.2.0-SNAPSHOT).
+**Availability:** Since 0.2.0.
 
 Keep the registration returned during setup. For example, in Job Service the
 constructor calls `diagnostics = enableDiagnostics(config)`. After creating the
@@ -50,7 +50,7 @@ for example `COILBASE_DIAGNOSTICS_APP_NAME`. See [typed configuration](applicati
 
 ## Inspect a running application
 
-**Availability:** Unreleased (0.2.0-SNAPSHOT).
+**Availability:** Since 0.2.0.
 
 1. Authorize the index and every subpath. Install the host filter during
    `registerRoutes` and test anonymous requests to the index, named routes and

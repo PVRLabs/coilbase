@@ -36,14 +36,30 @@ for compact Maven output; use `mvn` in its place if unavailable.
    with a link to the [installation instructions](../README.md#installation).
    Keep deferred features marked for the next snapshot. Preserve historical
    records, intentional development-build examples and the convention itself.
-2. Update versions, release notes and examples. Run `mvn-lite clean install`
-   from the root so the standalone projects can resolve the new artifacts locally.
-   Then run `mvn-lite -f examples/hello-coilbase/pom.xml verify`,
-   `mvn-lite -f verification/metrics/pom.xml verify`, and
-   `python3 scripts/verify-consumers.py`. The consumer check stages the complete
-   reactor and resolves it from separate projects with empty Maven caches.
-3. Commit the release source and documentation, push it, and tag that exact
-   commit. Create a GitHub release in `PVRLabs/coilbase` with release notes.
+2. Update versions, release notes (including upgrade notes), and examples.
+   Verify Core with Java 17 using `mvn-lite -pl coilbase-core -am clean verify`.
+   Run the root `mvn-lite clean install` on Java 21 and Java 25. Using the
+   locally installed release version, run the following checks on Java 21:
+
+   - Run `mvn-lite -f POM clean verify` for `examples/hello-coilbase/pom.xml`,
+     `examples/job-service/pom.xml`, and `verification/metrics/pom.xml`.
+   - Run `python3 .github/scripts/hello-config-smoke.py examples/hello-coilbase/target/hello-coilbase.jar`
+     against the packaged Hello application.
+   - Set `STATLITE_BIN` to the StatLite executable and run
+     `mvn-lite -Pslow-tests verify`.
+   - Run `python3 scripts/verify-consumers.py` to stage the reactor and resolve
+     it from separate projects with empty Maven caches.
+
+   Run the [Hello Native Image smoke procedure](../.github/workflows/native-smoke.yml),
+   including the agent-assisted JVM smoke, native compilation, and executable
+   HTTP smoke. Record Java versions, test counts, and evidence for the candidate.
+   Retain and verify the seven release artifacts from the tested build. The
+   standalone consumer script stages a separate build.
+3. Commit the release source and documentation and push the commit. Wait for
+   [CI](../.github/workflows/ci.yml) and
+   [Native Image smoke](../.github/workflows/native-smoke.yml) to succeed on
+   that exact commit. Record both workflow runs before tagging it. Create a
+   GitHub release in `PVRLabs/coilbase` with the release notes.
    Mark preview versions as prereleases.
    Upload these seven files, using the chosen version in every filename:
    `coilbase-parent-VERSION.pom`, and the POM, JAR and sources JAR for each of

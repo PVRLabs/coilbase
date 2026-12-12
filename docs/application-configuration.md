@@ -23,9 +23,9 @@ Applications can also read settings directly with `System.getProperty` or
 
 ## Optional property helper
 
-**Availability:** Unreleased (0.2.0-SNAPSHOT).
+**Availability:** Since 0.2.0.
 
-With CoilBase 0.1.0, use the plain Java approach above.
+With CoilBase 0.2.0, use `ConfigProperties` or the plain Java approach above.
 
 `pvrlabs.coilbase.ConfigProperties` in Core resolves and validates values
 one at a time. Use `new ConfigProperties()` for system properties, named
@@ -81,7 +81,7 @@ using the record.
 
 ## Configuration preflight
 
-**Availability:** Unreleased (0.2.0-SNAPSHOT).
+**Availability:** Since 0.2.0.
 
 Hello CoilBase runs the same configuration factory for a deployment check and
 normal startup. The check exits before creating a datasource or server. Invalid

@@ -75,7 +75,7 @@ is ordinary Java, and needs no CoilBase API.
 
 ### Optional property helper
 
-**Availability:** Unreleased (0.2.0-SNAPSHOT).
+**Availability:** Since 0.2.0.
 
 The optional `ConfigProperties` helper in Core resolves and validates individual
 properties from those sources and explicit overrides. Applications construct

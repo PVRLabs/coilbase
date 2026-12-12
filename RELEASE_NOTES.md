@@ -1,29 +1,34 @@
-# CoilBase 0.1.0
+# CoilBase 0.2.0
 
-CoilBase 0.1.0 is the first stable release of its Java libraries for explicit
-repositories and transactions.
+Core adds optional [typed configuration](docs/application-configuration.md).
+Jex adds opt-in [runtime diagnostics](docs/runtime-diagnostics.md). The
+[Job Service](examples/job-service) demonstrates protected diagnostics,
+transactional background work, and StatLite monitoring. See the
+[changelog](CHANGELOG.md#020) for the full list of changes.
 
-- `coilbase-core` requires Java 17 or later and provides Jdbi-based repository
-  contexts, synchronous transactions, dialect-specific SQL selection, and
-  optional monitoring helpers. `TestRepositoryContext` is included in Core.
-- `coilbase-jex` requires Java 21 or later and provides an optional Avaje Jex
-  application lifecycle, JSON, error handling, classpath static resources,
-  and StatLite monitoring.
-- Automatic database health sampling starts after Jex starts. The
-  [StatLite guide](docs/statlite-monitoring.md) records a five-minute workload
-  and database outage and recovery check with Market Replay Portfolio.
+## Upgrading from 0.1.0
 
-## Compatibility
+- Upgrade Core and Jex together. Core requires Java 17 or later and Jex
+  requires Java 21 or later. Align explicitly managed Avaje Jex and Jex
+  static-content dependencies with 3.7. Hello uses Avaje HTTP API and
+  controller generator 3.13.
+- Jex prints a startup banner to stdout by default. If a launcher parses
+  stdout, allow for the new line or call `disableBanner()` before `start()`.
+- Check custom subclasses of `CoilBaseJexApplication` for methods matching
+  the new final `disableBanner()` and `enableDiagnostics(ConfigProperties)`
+  methods. Rename colliding methods and recompile subclasses before deployment.
+- Jex now counts explicit error statuses on empty responses. Dashboards and
+  alerts that count these responses may show more errors after the upgrade.
+- Experimental diagnostics default to disabled. If enabled, protect the route
+  with application authorization and limit access to trusted operators.
+- When upgrading a deployment based on Hello, review launcher arguments and
+  settings. Unknown arguments produce a usage error, and invalid typed settings
+  fail validation. Run the packaged application with `--check-config` to
+  validate the port and pool size before starting HTTP or opening a database.
 
-The supported surface is the documented public API in Core and Jex, including
-the protected hooks on `CoilBaseJexApplication`. Patch releases in the 0.1
-series aim to preserve source and behavioral compatibility. A later 0.x minor
-release may change the API. The changelog will describe breaking changes and
-migration steps.
+The supported API includes documented public APIs in Core and Jex and the
+protected hooks on `CoilBaseJexApplication`. Patch releases aim to preserve
+source and behavioral compatibility within a minor series. Later 0.x minor
+releases may change the API.
 
-Preview 5 users can update both CoilBase coordinates to 0.1.0 without changing
-their CoilBase calls. Jex now uses Jackson 2.22.4. Applications that manage
-Jackson versions should align their Jackson 2.x dependencies.
-
-See the [README](README.md) for Maven and Gradle coordinates and the
-[release procedure](docs/releasing.md) for publication steps.
+See the [README](README.md#installation) for Maven and Gradle installation.

@@ -62,7 +62,7 @@ For distribution and Linux service setup, see the [deployment guide](deployment.
 
 ### Configuration check and startup banner
 
-**Availability:** Unreleased (0.2.0-SNAPSHOT).
+**Availability:** Since 0.2.0.
 
 Pass `--check-config` after the JAR path to validate startup settings before
 creating resources.
@@ -70,7 +70,7 @@ creating resources.
 By default, CoilBase Jex prints a one-line banner to standard output at startup.
 
 ```text
-()\()\() CoilBase 0.2.0-SNAPSHOT - Spring-like comfort, without the weight.
+()\()\() CoilBase 0.2.0 - Spring-like comfort, without the weight.
 ```
 
 The version is omitted when package metadata is unavailable. Applications can

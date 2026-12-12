@@ -138,7 +138,7 @@ Plain Java configuration works with the 0.1.0 artifacts above.
 
 ### Optional [`ConfigProperties` helper](docs/application-configuration.md#optional-property-helper)
 
-**Availability:** Unreleased (0.2.0-SNAPSHOT).
+**Availability:** Since 0.2.0.
 
 ## Modules
 
@@ -199,7 +199,7 @@ metrics and report primary database health.
 
 ### Experimental Jex runtime diagnostics
 
-**Availability:** Unreleased (0.2.0-SNAPSHOT).
+**Availability:** Since 0.2.0.
 
 Try [Job Service](examples/job-service) to distinguish a paused queue from a
 failed job and verify progress across two snapshots. See [on-demand snapshots](docs/runtime-diagnostics.md) and the

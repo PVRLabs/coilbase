@@ -1,6 +1,6 @@
 # Job Service
 
-**Availability:** Unreleased (0.2.0-SNAPSHOT).
+**Availability:** Since 0.2.0.
 
 Use this example to answer “Is the worker making progress?” from outside a
 running Jex application. One worker processes six invoices in ID order,

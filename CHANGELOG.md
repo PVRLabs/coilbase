@@ -1,10 +1,10 @@
 # Changelog
 
-## Unreleased
+## 0.2.0
 
 ### Added
 
-- Experimental [Jex runtime diagnostics](docs/runtime-diagnostics.md) provide
+- [Jex runtime diagnostics](docs/runtime-diagnostics.md) provide
   on-demand plain-text snapshots of JVM, memory, thread and application state.
   Use the registration returned by `app.enableDiagnostics(config)` to add
   named `Supplier<String>` contributors. Diagnostics default to off and can

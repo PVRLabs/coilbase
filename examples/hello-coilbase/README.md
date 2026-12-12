@@ -19,7 +19,7 @@ Keep `examples/hello-coilbase/target/lib/` beside the JAR.
 
 ## Typed settings and configuration check
 
-**Availability:** Unreleased (0.2.0-SNAPSHOT).
+**Availability:** Since 0.2.0.
 
 | Setting | System property | Environment variable | Default | Integer range (inclusive) |
 | --- | --- | --- | ---: | --- |

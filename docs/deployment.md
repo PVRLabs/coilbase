@@ -8,7 +8,7 @@ application](https://github.com/ejboy/coilbase-petclinic) for a larger example.
 
 ## Maven repository access
 
-CoilBase preview artifacts are hosted in the PVR Labs Maven repository, not Maven
+CoilBase artifacts are hosted in the PVR Labs Maven repository, not Maven
 Central. If policy disallows that repository, clone the matching CoilBase release
 and run `mvn install` locally. For reproducible team or CI builds, publish the
 approved artifacts, including the parent POM, to an internal Maven repository.
