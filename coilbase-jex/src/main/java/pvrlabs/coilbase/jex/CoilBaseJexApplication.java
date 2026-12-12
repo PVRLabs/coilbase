@@ -28,7 +28,7 @@ import pvrlabs.coilbase.RepositoryContext;
  *   <li>{@link #registerRoutes(Jex)}: the application builds its services and registers controllers;</li>
  *   <li>install static resources if enabled via {@link #enableStaticResources()};</li>
  *   <li>register shutdown cleanup of the datasource this class owns;</li>
- *   <li>start Jex. Anything that fails before Jex is serving closes the owned datasource and is rethrown.</li>
+ *   <li>start Jex, then schedule database checks if enabled. If scheduling fails, stop Jex.</li>
  * </ol>
  *
  * <p>Explicit Java only: no container, scanning or auto-configuration. Subclasses may still use Jex directly
@@ -100,6 +100,7 @@ public abstract class CoilBaseJexApplication {
      */
     public final Jex.Server start(int port) {
         if (!started.compareAndSet(false, true)) throw new IllegalStateException("Application already started");
+        Jex.Server server = null;
         try {
             if (bannerEnabled) {
                 var version = CoilBaseJexApplication.class.getPackage().getImplementationVersion();
@@ -125,14 +126,21 @@ public abstract class CoilBaseJexApplication {
 
             jex.port(port);
             jex.lifecycle().onShutdown(this::closeOwnedResources);
-            var server = jex.start();
+            server = jex.start();
             if (monitoring != null) monitoring.startDatabaseChecks();
             return server;
         } catch (RuntimeException | Error failure) {
+            if (server != null) {
+                try {
+                    server.shutdown();
+                } catch (RuntimeException | Error shutdownFailure) {
+                    if (shutdownFailure != failure) failure.addSuppressed(shutdownFailure);
+                }
+            }
             try {
                 closeOwnedResources();
             } catch (RuntimeException | Error cleanupFailure) {
-                failure.addSuppressed(cleanupFailure);
+                if (cleanupFailure != failure) failure.addSuppressed(cleanupFailure);
             }
             throw failure;
         }

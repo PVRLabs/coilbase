@@ -2,6 +2,7 @@ package pvrlabs.coilbase.jex;
 
 import static org.junit.jupiter.api.Assertions.*;
 
+import io.avaje.jex.AppLifecycle;
 import io.avaje.jex.Jex;
 import io.avaje.jex.http.ExceptionHandler;
 import java.io.ByteArrayOutputStream;
@@ -322,6 +323,33 @@ class CoilBaseJexApplicationIT {
         Throwable cause = failure;
         while (cause.getCause() != null) cause = cause.getCause();
         assertInstanceOf(SQLException.class, cause);
+        assertEquals(1, app.ds.closes.get());
+    }
+
+    @Test void sameFailureDuringStartupAndCleanupIsRethrownIntact() {
+        var app = new TestApp(databaseName);
+        app.routesFailure = new IllegalStateException("startup failed");
+        app.ds.closeFailure = app.routesFailure;
+        var failure = assertThrows(IllegalStateException.class, () -> app.start(0));
+        assertSame(app.routesFailure, failure);
+        assertEquals(0, failure.getSuppressed().length);
+        assertEquals(1, app.ds.closes.get());
+    }
+
+    @Test void databaseCheckSchedulingFailureStopsServerAndClosesDataSourceOnce() {
+        var failure = new IllegalStateException("cannot create health worker");
+        var app = new TestApp(databaseName) {
+            AppLifecycle lifecycle;
+            @Override protected void registerRoutes(Jex jex) {
+                lifecycle = jex.lifecycle();
+                monitoring.checks.setThreadFactory(task -> {
+                    assertTrue(lifecycle.isReady());
+                    throw failure;
+                });
+            }
+        };
+        assertSame(failure, assertThrows(IllegalStateException.class, () -> app.enableMonitoring().start(0)));
+        assertEquals(AppLifecycle.Status.STOPPED, app.lifecycle.status());
         assertEquals(1, app.ds.closes.get());
     }
 

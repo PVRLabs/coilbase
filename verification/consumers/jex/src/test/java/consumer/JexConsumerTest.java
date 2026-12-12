@@ -32,8 +32,8 @@ class JexConsumerTest {
     @Test void defaultHttpJsonHasJavaTimeSupportFromTransitiveDependencies() throws Exception {
         var app = new App();
         var server = app.start(0);
-        try {
-            var response = HttpClient.newHttpClient().send(HttpRequest.newBuilder(
+        try (var client = HttpClient.newHttpClient()) {
+            var response = client.send(HttpRequest.newBuilder(
                 URI.create("http://127.0.0.1:" + server.port() + "/dates")).GET().build(),
                 HttpResponse.BodyHandlers.ofString());
             assertEquals(200, response.statusCode());

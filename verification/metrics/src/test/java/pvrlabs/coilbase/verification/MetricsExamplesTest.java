@@ -10,6 +10,7 @@ import java.net.http.HttpClient;
 import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
 import java.util.Map;
+import org.junit.jupiter.api.AutoClose;
 import org.junit.jupiter.api.Test;
 import pvrlabs.coilbase.monitoring.StatLiteMetrics;
 import static org.junit.jupiter.api.Assertions.*;
@@ -17,6 +18,7 @@ import static org.junit.jupiter.api.Assertions.*;
 class MetricsExamplesTest {
     private static final String MARKER = "metrics.instrumented";
     private final ObjectMapper json = new ObjectMapper();
+    @AutoClose
     private final HttpClient client = HttpClient.newHttpClient();
 
     @Test void jex() throws Exception {

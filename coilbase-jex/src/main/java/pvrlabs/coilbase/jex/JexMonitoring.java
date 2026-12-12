@@ -4,8 +4,7 @@ import io.avaje.jex.Jex;
 import io.avaje.jex.http.ExceptionHandler;
 import io.avaje.jex.http.NotFoundException;
 import java.util.Objects;
-import java.util.concurrent.Executors;
-import java.util.concurrent.ScheduledExecutorService;
+import java.util.concurrent.ScheduledThreadPoolExecutor;
 import java.util.concurrent.TimeUnit;
 import javax.sql.DataSource;
 import org.jdbi.v3.core.Jdbi;
@@ -16,12 +15,12 @@ final class JexMonitoring {
     private static final String MONITORED_REQUEST = CoilBaseJexApplication.class.getName() + ".monitored";
     private final StatLiteMetrics metrics = new StatLiteMetrics();
     private final Jdbi database;
-    private final ScheduledExecutorService checks;
+    final ScheduledThreadPoolExecutor checks;
     private volatile String databaseStatus;
 
     JexMonitoring(DataSource source) {
         database = source == null ? null : Jdbi.create(source);
-        checks = source == null ? null : Executors.newSingleThreadScheduledExecutor(r -> {
+        checks = source == null ? null : new ScheduledThreadPoolExecutor(1, r -> {
             var thread = new Thread(r, "coilbase-database-health");
             thread.setDaemon(true);
             return thread;
