@@ -18,6 +18,64 @@ collecting data. Read one contributor with `GET /diagnostics/memory` or
 request every contributor with `GET /diagnostics/all`. Suppliers run on
 request threads and must be thread-safe.
 
+Follow the [Job Service walkthrough](../examples/job-service#troubleshoot-a-batch)
+to distinguish pending work from failures and confirm progress across two reads.
+
+## Register a contributor
+
+**Availability:** Unreleased (0.2.0-SNAPSHOT).
+
+Keep the registration returned during setup. For example, in Job Service the
+constructor calls `diagnostics = enableDiagnostics(config)`. After creating the
+worker in `registerRoutes`, the application registers its snapshot method.
+
+```java
+diagnostics.register("jobs", worker::snapshot);
+```
+
+Register by the end of `registerRoutes`. Active names are case-sensitive,
+must match `[a-z][a-z0-9_-]*` and must be unique. Jex reserves `all` and all
+built-in names, even when excluded or unavailable. Disabled diagnostics skip
+validation and retain no suppliers. Keep any costly setup inside the supplier.
+
+| Setting | Effect |
+| --- | --- |
+| `coilbase.diagnostics.enabled` | Set to `true` to activate the registry. |
+| `coilbase.diagnostics.exclude` | Comma-separated names such as `threads,jobs` omit built-ins and application contributors from all reads. |
+| `coilbase.diagnostics.app.name` | Overrides the application class's simple name. |
+| `coilbase.diagnostics.app.version` | Overrides the package implementation version, which defaults to `unknown`. |
+
+For environment variables, uppercase the key and replace dots with underscores,
+for example `COILBASE_DIAGNOSTICS_APP_NAME`. See [typed configuration](application-configuration.md).
+
+## Inspect a running application
+
+**Availability:** Unreleased (0.2.0-SNAPSHOT).
+
+1. Authorize the index and every subpath. Install the host filter during
+   `registerRoutes` and test anonymous requests to the index, named routes and
+   `all`. [JobApplication](../examples/job-service/src/main/java/pvrlabs/coilbase/example/jobs/JobApplication.java)
+   protects every route on a loopback listener. Keep tokens out of URLs.
+2. Start with `GET /diagnostics`. If a name is missing, check exclusions and
+   registration. Unknown or excluded names return 404. A missing index can
+   indicate disabled diagnostics.
+3. Read the smallest relevant section. `application` includes identity, time
+   and zone. `jvm` reports Java, uptime and processors. `memory` reports heap
+   bytes (maximum −1 means undefined). `threads` counts live platform threads.
+   `database-health` requires monitoring and a primary datasource. It returns
+   `cachedStatus=unavailable` until the first sample and never initiates a probe.
+4. Request `/diagnostics/all` when comparing multiple components during an
+   investigation. It invokes every included supplier in alphabetical order.
+   A null result or runtime exception produces `unavailable` for that section
+   and leaves the others readable. A slow supplier delays the whole response.
+
+Bound synchronous work and output. Prefer a small immutable snapshot with
+allowlisted failure codes. Avoid raw exceptions, rows, JDBC URLs, credentials
+and configuration dumps. Handlers set `Cache-Control: no-store`. Requests that
+reach diagnostic handlers, including unknown names, are excluded from Jex
+HTTP metrics. Earlier filter denials can still count. StatLite polling never
+invokes diagnostic suppliers.
+
 ## Runtime Overhead
 
 In this small application, median resident memory after diagnostic reads

@@ -34,6 +34,10 @@
 
 ### Documentation
 
+- [Job Service](examples/job-service) demonstrates a transactional H2 worker,
+  protected runtime diagnostics and StatLite monitoring. The walkthrough
+  covers paused work, progress and safe failure summaries.
+
 - New [LangChain4j](docs/langchain4j.md) and [OAuth2](docs/oauth2.md) guides
   show how to wire optional integrations in application code.
 

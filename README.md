@@ -201,7 +201,8 @@ metrics and report primary database health.
 
 **Availability:** Unreleased (0.2.0-SNAPSHOT).
 
-See [on-demand snapshots](docs/runtime-diagnostics.md) and the
+Try [Job Service](examples/job-service) to distinguish a paused queue from a
+failed job and verify progress across two snapshots. See [on-demand snapshots](docs/runtime-diagnostics.md) and the
 [JVM and Native Image overhead measurements](docs/runtime-diagnostics.md#runtime-overhead).
 
 ## OAuth2 and OpenID Connect
