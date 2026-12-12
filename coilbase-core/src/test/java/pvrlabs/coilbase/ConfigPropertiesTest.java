@@ -18,7 +18,7 @@ class ConfigPropertiesTest {
         String previous = System.getProperty(KEY);
         try {
             System.clearProperty(KEY);
-            var properties = new ConfigProperties(Map.of());
+            var properties = new ConfigProperties();
             assertEquals("default", properties.string(KEY, null, "default"));
             assertEquals(environment, properties.string(KEY, "PATH", "default"));
 
@@ -41,7 +41,7 @@ class ConfigPropertiesTest {
     @Test
     void requiredStringsRejectMissingAndBlankValues() {
         assertThrows(IllegalArgumentException.class,
-                () -> new ConfigProperties(Map.of()).required("coilbase.test.config.missing", null));
+                () -> new ConfigProperties().required("coilbase.test.config.missing", null));
         assertThrows(IllegalArgumentException.class, () -> withValue(" \t").required(KEY, null));
         assertEquals(" text ", withValue(" text ").required(KEY, null));
     }

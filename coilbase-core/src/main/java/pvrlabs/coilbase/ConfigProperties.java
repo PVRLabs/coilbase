@@ -11,7 +11,15 @@ import java.util.regex.Pattern;
 public final class ConfigProperties {
     private final Map<String, String> overrides;
 
-    /** Takes an immutable snapshot of the overrides, keyed by property name. */
+    /** Creates a reader that uses system properties, environment variables and defaults. */
+    public ConfigProperties() {
+        this(Map.of());
+    }
+
+    /**
+     * Creates a reader with application-provided overrides keyed by property name.
+     * Takes an immutable snapshot of the map, which can supply values programmatically in tests.
+     */
     public ConfigProperties(Map<String, String> overrides) {
         this.overrides = Map.copyOf(overrides);
     }

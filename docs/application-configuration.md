@@ -28,8 +28,13 @@ in the development branch (`0.1.1-SNAPSHOT`). Release 0.1.0 supports the
 plain Java approach above.
 
 `pvrlabs.coilbase.ConfigProperties` in Core resolves and validates values
-one at a time. Construct it with a map of overrides keyed by JVM property
-name. The helper snapshots the map. It checks each source in this order.
+one at a time. Use `new ConfigProperties()` for system properties, named
+environment variables and defaults. Use `new ConfigProperties(overrides)`
+when application code needs to supply higher-priority values, such as test
+fixtures that avoid changing system properties. The map is keyed by JVM
+property name, and the helper takes an immutable snapshot.
+
+The helper checks each source in this order.
 
 1. Application overrides
 2. JVM system property
@@ -58,7 +63,7 @@ record constructor and its database URL and port checks.
 
 ```java
 static AppConfig fromEnv() {
-    var properties = new ConfigProperties(Map.of());
+    var properties = new ConfigProperties();
     return new AppConfig(
             properties.string("petclinic.db.url", "PETCLINIC_DB",
                     "jdbc:h2:mem:petclinic;DB_CLOSE_DELAY=-1"),

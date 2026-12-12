@@ -2,7 +2,6 @@ package pvrlabs.coilbase.example.hello;
 
 import io.avaje.jex.Jex;
 import com.zaxxer.hikari.HikariDataSource;
-import java.util.Map;
 import javax.sql.DataSource;
 import pvrlabs.coilbase.ConfigProperties;
 import pvrlabs.coilbase.jex.CoilBaseJexApplication;
@@ -49,7 +48,7 @@ public class HelloApplication extends CoilBaseJexApplication {
 
     private record Config(int port, int maxPoolSize) {
         static Config load() {
-            var properties = new ConfigProperties(Map.of());
+            var properties = new ConfigProperties();
             return new Config(
                     properties.integer("hello.http.port", "PORT", 8080, 0, 65535),
                     properties.integer("hello.db.pool.max-size", "HELLO_DB_POOL_MAX_SIZE",
