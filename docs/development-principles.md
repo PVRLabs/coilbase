@@ -5,6 +5,20 @@ behind its design; current libraries, versions and experiment results are choice
 or evidence, not permanent requirements. See the [README](../README.md) for the
 current API and supported behavior.
 
+## Selective Spring Boot feature parity
+
+CoilBase aims for selective feature parity with Spring Boot where it provides
+meaningful developer convenience. The goal is comparable practical capabilities
+through APIs, programming models and implementation choices that fit CoilBase.
+
+Prefer explicit, lightweight implementations that preserve application ownership,
+predictable behavior and low resource overhead. Introduce framework-level
+conveniences where they meaningfully reduce repetitive application code. Use
+existing libraries and documented recipes where they are sufficient.
+
+CoilBase evaluates Spring Boot capabilities individually and keeps compatibility
+goals scoped to the practical use cases it chooses to support.
+
 ## Keep behavior explicit and understandable
 
 Give applications familiar repository, service and controller organization using
@@ -17,8 +31,7 @@ its registration and behavior remain explicit.
 
 CoilBase has a deliberately narrow scope: it is not a DI container, ORM, migration
 system or universal HTTP abstraction. Evaluate additions against that scope and
-against using the underlying library directly. Familiarity with Spring is useful;
-reproducing its machinery or every behavior is not the goal.
+against using the underlying library directly.
 
 ## Preserve a lightweight, independent Core
 

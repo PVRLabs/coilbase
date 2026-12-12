@@ -1,44 +1,87 @@
 # Application configuration
 
-Configuration is plain Java owned by the application. CoilBase requires no
-configuration model or DI container; applications can organize configuration
-however they prefer.
+Use ordinary Java to choose configuration at the entrypoint, then pass it to
+the components that need it. An application can group its settings in a record
+and define factories such as `development()`, `testing()` and `production()`.
 
-Applications can use these patterns today:
+```java
+record AppConfig(int port) {
+    AppConfig {
+        if (port < 0 || port > 65535) {
+            throw new IllegalArgumentException("port must be between 0 and 65535");
+        }
+    }
 
-- Group related configuration values in an application-owned record such as
-  `AppConfig`, with factories such as `development()`, `testing()` and `production()`.
-- Choose values at the entrypoint and keep environment-specific decisions out of services.
-- Construct dependencies explicitly through constructors.
-- Replace the primary datasource in tests through the existing `createPrimaryDataSource()` hook.
+    static AppConfig development() {
+        return new AppConfig(8080);
+    }
+}
+```
 
-## Planned property convenience API
+Applications can also read settings directly with `System.getProperty` or
+`System.getenv` and handle conversion and validation in their factories.
 
-CoilBase plans an optional, dependency-free `ConfigProperties` helper in Core.
-The API is not yet shipped, and signatures remain subject to review. Direct
-construction and property lookups with ordinary Java remain fully supported.
+## Optional property helper
 
-The proposed helper would resolve, convert and validate individual properties
-when an application requests them. An application could use it for selected
-values in a record factory and supply the remaining values directly. Factories
-such as `development()`, `testing()` and `production()` would remain application
-code, as would constraints involving more than one property. The design uses
-explicit calls and keeps record construction independent of property resolution.
+`ConfigProperties` and the Hello CoilBase preflight example are available
+in the development branch (`0.1.1-SNAPSHOT`). Release 0.1.0 supports the
+plain Java approach above.
 
-The initial scope covers defaulted and required strings, integers with optional
-bounds, lowercase `true` and `false` booleans, and whole-string patterns. Validation fails immediately
-for a supplied invalid value or a constrained default that violates its
-constraint. Errors identify the property and expected constraint while keeping
-input values and parser exception details private.
+`pvrlabs.coilbase.ConfigProperties` in Core resolves and validates values
+one at a time. Construct it with a map of overrides keyed by JVM property
+name. The helper snapshots the map. It checks each source in this order.
 
-The planned precedence is application-provided overrides, JVM system properties,
-explicitly named environment variables, then defaults. A supplied empty value
-takes precedence and is subject to the property's constraints. Overrides apply
-when constructing configuration. Reconfiguring an existing datasource or server
-requires application lifecycle code.
-Applications can offer a `--check-config` deployment check at their entrypoint
-by calling their usual configuration factory and exiting before resource creation.
+1. Application overrides
+2. JVM system property
+3. Explicitly named environment variable, if a name was supplied
+4. Default, if the method accepts one
 
-For capabilities available today, see [Database configuration](database-configuration.md)
-and the lifecycle hooks in
-[`CoilBaseJexApplication`](../coilbase-jex/src/main/java/pvrlabs/coilbase/jex/CoilBaseJexApplication.java).
+A present empty value stops lookup. `string` preserves empty text and
+`required` rejects missing or blank text. `integer` follows
+`Integer.parseInt` without trimming and can enforce inclusive bounds.
+`bool` accepts exactly `true` or `false` in lowercase. `matching` uses
+`Pattern.matcher(value).matches()` to check the entire string. Pass
+`null` for the environment variable name when you only want overrides,
+JVM properties and defaults.
+
+Each call validates the selected value and any constrained default. An
+invalid value fails at its own priority. Diagnostics identify the property
+and expected constraint and omit supplied values and parser details. Use
+public names and patterns in the property declarations.
+
+[Hello CoilBase](../examples/hello-coilbase/src/main/java/pvrlabs/coilbase/example/hello/HelloApplication.java)
+uses bounded integers for its HTTP port and Hikari pool size. Its direct
+constructor supplies local defaults. In
+[CoilBase PetClinic](https://github.com/ejboy/coilbase-petclinic), the same
+API can replace the lookups in its startup factory while retaining the
+record constructor and its database URL and port checks.
+
+```java
+static AppConfig fromEnv() {
+    var properties = new ConfigProperties(Map.of());
+    return new AppConfig(
+            properties.string("petclinic.db.url", "PETCLINIC_DB",
+                    "jdbc:h2:mem:petclinic;DB_CLOSE_DELAY=-1"),
+            properties.string("petclinic.db.user", "PETCLINIC_DB_USER", ""),
+            properties.string("petclinic.db.password", "PETCLINIC_DB_PASSWORD", ""),
+            properties.bool("petclinic.secure-cookie", "PETCLINIC_SECURE_COOKIE", true),
+            properties.integer("petclinic.port", "PORT", 8080, 0, 65535));
+}
+```
+
+PetClinic's credentials can be empty and its secure-cookie setting benefits
+from strict parsing. Its record still owns any rules involving more than one
+setting. Configuration takes effect when the application constructs resources
+using the record.
+
+## Configuration preflight
+
+Hello CoilBase runs the same configuration factory for a deployment check and
+normal startup. The check exits before creating a datasource or server. Invalid
+configuration exits with an error in either mode.
+
+```sh
+java -Dhello.http.port=8081 -jar hello-coilbase.jar --check-config
+```
+
+For datasource choices and ownership, see [Database configuration](database-configuration.md).

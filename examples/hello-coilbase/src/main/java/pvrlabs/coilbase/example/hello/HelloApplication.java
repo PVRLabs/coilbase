@@ -2,13 +2,25 @@ package pvrlabs.coilbase.example.hello;
 
 import io.avaje.jex.Jex;
 import com.zaxxer.hikari.HikariDataSource;
+import java.util.Map;
 import javax.sql.DataSource;
+import pvrlabs.coilbase.ConfigProperties;
 import pvrlabs.coilbase.jex.CoilBaseJexApplication;
 
 /** Supplies H2, initializes its schema and explicitly wires the controller and its dependencies. */
 public class HelloApplication extends CoilBaseJexApplication {
+    private final Config config;
+
+    public HelloApplication() {
+        this(new Config(8080, 4));
+    }
+
+    private HelloApplication(Config config) {
+        this.config = config;
+    }
+
     @Override protected DataSource createPrimaryDataSource() {
-        return createHikariPool("jdbc:h2:mem:hello;DB_CLOSE_DELAY=-1", "sa", "", 1, 4);
+        return createHikariPool("jdbc:h2:mem:hello;DB_CLOSE_DELAY=-1", "sa", "", 1, config.maxPoolSize());
     }
 
     @Override protected void registerRoutes(Jex jex) {
@@ -24,7 +36,25 @@ public class HelloApplication extends CoilBaseJexApplication {
     }
 
     public static void main(String[] args) {
-        new HelloApplication().enableStaticResources().start();
+        boolean checkConfig = args.length == 1 && "--check-config".equals(args[0]);
+        if (args.length != 0 && !checkConfig) {
+            System.err.println("Usage: java -jar hello-coilbase.jar [--check-config]");
+            System.exit(2);
+            return;
+        }
+        var config = Config.load();
+        if (checkConfig) return;
+        new HelloApplication(config).enableStaticResources().start(config.port());
+    }
+
+    private record Config(int port, int maxPoolSize) {
+        static Config load() {
+            var properties = new ConfigProperties(Map.of());
+            return new Config(
+                    properties.integer("hello.http.port", "PORT", 8080, 0, 65535),
+                    properties.integer("hello.db.pool.max-size", "HELLO_DB_POOL_MAX_SIZE",
+                            4, 1, Integer.MAX_VALUE));
+        }
     }
 
     private static HikariDataSource createHikariPool(

@@ -16,7 +16,13 @@ java -jar examples/hello-coilbase/target/hello-coilbase.jar
 ```
 
 Keep `examples/hello-coilbase/target/lib/` beside the JAR. The server listens on
-port 8080 by default; set `PORT=8081` to change it. Press Ctrl-C to stop.
+port 8080 by default. Set `PORT=8081` or pass `-Dhello.http.port=8081`
+before `-jar` to change it. If supplied, the port must be an integer from
+0 to 65535. Set `HELLO_DB_POOL_MAX_SIZE` to change the Hikari pool maximum
+from its default of 4. Pass `--check-config` as the sole argument after the
+JAR path to validate settings without starting the server. Unsupported
+arguments exit with status 2. Press Ctrl-C to stop the server.
+See [Application configuration](../../docs/application-configuration.md) for precedence.
 See the [deployment guide](../../docs/deployment.md) for packaging and running a deployment.
 
 This standalone example is separate from the library reactor and published JARs.

@@ -56,7 +56,8 @@ and is omitted from the runtime dependencies.
 
 The build copies runtime dependencies into `target/lib/`, referenced by the JAR
 manifest. Keep that directory beside the JAR. The server starts on port 8080;
-set `PORT=8081` before the Java command to change it.
+set `PORT=8081` before the Java command to change it. Pass `--check-config`
+after the JAR path to validate startup settings before creating resources.
 For distribution and Linux service setup, see the [deployment guide](deployment.md).
 
 CoilBase Jex prints a one-line banner to standard output at startup.
@@ -99,12 +100,12 @@ provides the pool:
 
 ```java
 @Override protected DataSource createPrimaryDataSource() {
-    return createHikariPool("jdbc:h2:mem:hello;DB_CLOSE_DELAY=-1", "sa", "", 1, 4);
+    return createHikariPool("jdbc:h2:mem:hello;DB_CLOSE_DELAY=-1", "sa", "", 1, config.maxPoolSize());
 }
 ```
 
-For larger applications, see the work-in-progress
-[Application configuration](application-configuration.md) guidance.
+See [Application configuration](application-configuration.md) for direct Java
+configuration and the optional property helper.
 
 The base creates a `RepositoryContext` that selects default SQL. Override `primaryDialect()`
 when statements need dialect-specific SQL; see
@@ -201,7 +202,7 @@ Hello CoilBase enables static resources in its `main` method:
 
 ```java
 // Serve files from src/main/resources/static/.
-new HelloApplication().enableStaticResources().start();
+new HelloApplication(config).enableStaticResources().start(config.port());
 ```
 
 This serves `src/main/resources/static/` at the HTTP root and is off by default;

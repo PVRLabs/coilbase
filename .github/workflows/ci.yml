@@ -43,5 +43,7 @@ jobs:
           javap -verbose coilbase-core/target/classes/pvrlabs/coilbase/Repository.class | grep 'major version: 61'
           javap -verbose coilbase-jex/target/classes/pvrlabs/coilbase/jex/CoilBaseJexApplication.class | grep 'major version: 65'
       - run: mvn -B -f examples/hello-coilbase/pom.xml verify
+      - name: Check packaged Hello configuration preflight
+        run: python3 .github/scripts/hello-config-smoke.py examples/hello-coilbase/target/hello-coilbase.jar
       - run: mvn -B -f verification/metrics/pom.xml verify
       - run: python3 scripts/verify-consumers.py

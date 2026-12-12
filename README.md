@@ -133,8 +133,9 @@ Applications supply their own JDBC driver, datasource or pool, and row mappers.
 See [Database Configuration](docs/database-configuration.md) for H2, PostgreSQL
 with HikariCP, schema scripts and datasource ownership.
 
-See [Application configuration](docs/application-configuration.md) for work-in-progress
-guidance on plain Java configuration and testability.
+Plain Java configuration works with the 0.1.0 artifacts above. The optional
+`ConfigProperties` helper is available in the development branch
+(`0.1.1-SNAPSHOT`). [Application configuration](docs/application-configuration.md)
 
 ## Modules
 
