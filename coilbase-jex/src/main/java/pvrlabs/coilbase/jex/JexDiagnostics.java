@@ -2,6 +2,7 @@ package pvrlabs.coilbase.jex;
 
 import io.avaje.jex.Jex;
 import java.lang.management.ManagementFactory;
+import java.lang.management.MemoryUsage;
 import java.time.Instant;
 import java.time.ZoneId;
 import java.util.HashSet;
@@ -33,12 +34,11 @@ final class JexDiagnostics implements Diagnostics {
                 + "\njava.vendor=" + System.getProperty("java.vendor")
                 + "\nuptimeMillis=" + ManagementFactory.getRuntimeMXBean().getUptime()
                 + "\nprocessors=" + Runtime.getRuntime().availableProcessors());
-        add("memory", JexDiagnostics::memory);
+        add("memory", () -> memory(ManagementFactory.getMemoryMXBean().getHeapMemoryUsage()));
         add("threads", () -> "livePlatformThreads=" + ManagementFactory.getThreadMXBean().getThreadCount());
     }
 
-    private static String memory() {
-        var heap = ManagementFactory.getMemoryMXBean().getHeapMemoryUsage();
+    static String memory(MemoryUsage heap) {
         return "heapUsedBytes=" + heap.getUsed()
                 + "\nheapCommittedBytes=" + heap.getCommitted()
                 + "\nheapMaxBytes=" + heap.getMax();

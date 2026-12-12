@@ -13,6 +13,7 @@ import java.net.http.HttpClient;
 import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
 import java.sql.SQLException;
+import java.util.Map;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicBoolean;
@@ -23,8 +24,12 @@ import org.h2.jdbcx.JdbcDataSource;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.AutoClose;
 import org.junit.jupiter.api.Test;
+import pvrlabs.coilbase.ConfigProperties;
 
 class MonitoringIT {
+    private static final ConfigProperties DIAGNOSTICS = new ConfigProperties(
+            Map.of("coilbase.diagnostics.enabled", "true", "coilbase.diagnostics.exclude", ""));
+
     static class Bad extends RuntimeException {}
     static class App extends CoilBaseJexApplication {
         @Override
@@ -185,6 +190,7 @@ class MonitoringIT {
                 super.registerRoutes(jex);
             }
         };
+        app.enableDiagnostics(DIAGNOSTICS);
         server = app.enableMonitoring().start(0);
         assertTrue(initialCheck.await(5, TimeUnit.SECONDS));
         assertTrue(firstCheckAfterStartup.get(), "Database sampling must wait until Jex is ready");
@@ -193,11 +199,14 @@ class MonitoringIT {
         int checked = connections.get();
         available.set(false);
         assertEquals("UP", mapper.readTree(get("/statlite/metrics").body()).path("database_status").asText());
+        assertEquals("cachedStatus=UP", get("/diagnostics/database-health").body());
+        assertTrue(get("/diagnostics/all").body().contains("cachedStatus=UP"));
         assertEquals(checked, connections.get());
         app.monitoring.refreshDatabaseHealth();
         var down = mapper.readTree(get("/statlite/metrics").body());
         assertEquals("DOWN", down.path("database_status").asText());
         assertEquals("UP", down.path("status").asText());
+        assertEquals("cachedStatus=DOWN", get("/diagnostics/database-health").body());
         available.set(true);
         app.monitoring.refreshDatabaseHealth();
         assertEquals("UP", mapper.readTree(get("/statlite/metrics").body()).path("database_status").asText());
@@ -228,10 +237,12 @@ class MonitoringIT {
             }
         };
         try {
+            app.enableDiagnostics(DIAGNOSTICS);
             server = app.enableMonitoring().start(0);
             assertTrue(entered.await(5, TimeUnit.SECONDS));
             var body = mapper.readTree(get("/statlite/metrics").body());
             assertFalse(body.has("database_status"));
+            assertEquals("cachedStatus=unavailable", get("/diagnostics/database-health").body());
             assertEquals("UP", body.path("status").asText());
         } finally {
             release.countDown();
