@@ -60,14 +60,14 @@ set `PORT=8081` before the Java command to change it. Pass `--check-config`
 after the JAR path to validate startup settings before creating resources.
 For distribution and Linux service setup, see the [deployment guide](deployment.md).
 
-CoilBase Jex prints a one-line banner to standard output at startup.
+By default, CoilBase Jex prints a one-line banner to standard output at startup.
 
 ```text
 ()\()\() CoilBase 0.1.1-SNAPSHOT - Spring-like comfort, without the weight.
 ```
 
-The version is omitted when package metadata is unavailable. To suppress the
-banner, call `new HelloApplication().disableBanner().start()`.
+The version is omitted when package metadata is unavailable. Applications can
+suppress the banner with `disableBanner()`.
 
 ## 2. Call the API
 
@@ -131,7 +131,7 @@ uses Avaje HTTP annotations, with ordinary method arguments and return values:
 
 ```java
 @Controller("/greetings")
-public final class GreetingController {
+public class GreetingController {
     private final GreetingService service;
     public record NewGreeting(String name) {}
 

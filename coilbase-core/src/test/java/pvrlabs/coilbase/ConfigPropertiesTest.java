@@ -34,6 +34,8 @@ class ConfigPropertiesTest {
             System.clearProperty(KEY);
             var properties = new ConfigProperties();
             assertEquals("default", properties.string(KEY, null, "default"));
+            assertTrue(properties.bool(KEY, null, true));
+            assertEquals("west", properties.matching(KEY, null, "west", Pattern.compile("[a-z]+")));
             System.setProperty(KEY, "17");
             assertEquals(17, properties.integer(KEY, null, 42));
 
@@ -90,6 +92,14 @@ class ConfigPropertiesTest {
                 () -> properties.integer(KEY, "CONFIG_INT", 2, 1, 3));
         assertEquals(KEY + " (CONFIG_INT): expected an integer from 1 to 3", failure.getMessage());
         assertNull(failure.getCause());
+
+        var invalidBoolean = assertThrows(IllegalArgumentException.class,
+                () -> properties.bool(KEY, null, false));
+        assertFalse(invalidBoolean.getMessage().contains("sensitive-input"));
+
+        var invalidMatch = assertThrows(IllegalArgumentException.class,
+                () -> properties.matching(KEY, null, "west", Pattern.compile("[a-z]+")));
+        assertFalse(invalidMatch.getMessage().contains("sensitive-input"));
     }
 
     private static ConfigProperties withValue(String value) {

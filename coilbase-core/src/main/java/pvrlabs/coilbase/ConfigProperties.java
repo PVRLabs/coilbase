@@ -4,9 +4,26 @@ import java.util.Map;
 import java.util.regex.Pattern;
 
 /**
- * Resolves values from explicit overrides, system properties, a named environment variable,
- * and the supplied default, in that order. Empty values are present. A null environment
- * variable name skips that source. Constraints are checked on each call, including on defaults.
+ * Reads and validates one application setting at a time.
+ *
+ * <pre>{@code
+ * var properties = new ConfigProperties();
+ * int port = properties.integer("app.port", "PORT", 8080, 1, 65535);
+ * boolean debug = properties.bool("app.debug", "APP_DEBUG", false);
+ * String url = properties.required("app.db.url", "APP_DB_URL");
+ * }</pre>
+ *
+ * <p>Each call uses the first available value in this order.
+ * <ol>
+ *   <li>Application overrides captured at construction</li>
+ *   <li>The current JVM system property</li>
+ *   <li>The named environment variable (pass {@code null} to skip it)</li>
+ *   <li>The supplied default, if any</li>
+ * </ol>
+ *
+ * <p>Even an empty value stops lookup. Invalid values fail immediately. Constrained
+ * defaults are checked even when overridden. Validation errors include setting names
+ * and constraints (including patterns) and omit the supplied value.
  */
 public final class ConfigProperties {
     private final Map<String, String> overrides;
@@ -32,7 +49,11 @@ public final class ConfigProperties {
         return value == null ? fallback : value;
     }
 
-    /** Requires a present, nonblank string. */
+    /**
+     * Returns the resolved text with surrounding whitespace preserved.
+     *
+     * @throws IllegalArgumentException if the value is missing or blank
+     */
     public String required(String property, String variable) {
         String value = string(property, variable, null);
         if (value == null || value.isBlank()) {
@@ -41,24 +62,38 @@ public final class ConfigProperties {
         return value;
     }
 
-    /** Requires a whole-string pattern match, including for the default. */
+    /**
+     * Requires a whole-string pattern match, including for the default.
+     *
+     * @throws IllegalArgumentException if the default is null or either value fails to match
+     */
     public String matching(String property, String variable, String fallback, Pattern pattern) {
         if (fallback == null || !pattern.matcher(fallback).matches()) {
             throw invalid(property, variable, "default must match " + pattern.pattern());
         }
-        String value = string(property, variable, fallback);
-        if (!value.equals(fallback) && !pattern.matcher(value).matches()) {
+        String value = string(property, variable, null);
+        if (value == null) return fallback;
+        if (!pattern.matcher(value).matches()) {
             throw invalid(property, variable, "expected text matching " + pattern.pattern());
         }
         return value;
     }
 
-    /** Parses an integer using {@link Integer#parseInt(String)}. */
+    /**
+     * Parses an integer using {@link Integer#parseInt(String)} without trimming.
+     *
+     * @throws IllegalArgumentException if the supplied value cannot be parsed as an integer
+     */
     public int integer(String property, String variable, int fallback) {
         return integer(property, variable, fallback, Integer.MIN_VALUE, Integer.MAX_VALUE);
     }
 
-    /** Parses an integer and enforces inclusive bounds, including for the default. */
+    /**
+     * Parses an integer and enforces inclusive bounds, including for the default.
+     *
+     * @throws IllegalArgumentException if the bounds are reversed, the default is out of range,
+     *         or the supplied value is not an integer in range
+     */
     public int integer(String property, String variable, int fallback, int min, int max) {
         if (min > max) {
             throw invalid(property, variable, "minimum must be less than or equal to maximum");
@@ -77,7 +112,11 @@ public final class ConfigProperties {
         throw invalid(property, variable, "expected an integer from " + min + " to " + max);
     }
 
-    /** Accepts exactly lowercase {@code true} and {@code false}. */
+    /**
+     * Accepts exactly lowercase {@code true} and {@code false}.
+     *
+     * @throws IllegalArgumentException if the supplied value is anything else
+     */
     public boolean bool(String property, String variable, boolean fallback) {
         String value = string(property, variable, null);
         if (value == null) return fallback;
