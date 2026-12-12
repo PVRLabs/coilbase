@@ -16,6 +16,7 @@ import static org.junit.jupiter.api.Assertions.*;
 class JexConsumerTest {
     static class App extends CoilBaseJexApplication {
         @Override protected void registerRoutes(Jex jex) {
+            jex.config(config -> config.host("127.0.0.1"));
             jex.get("/dates", ctx -> ctx.json(Map.of(
                 "instant", Instant.parse("2026-01-02T03:04:05Z"),
                 "date", LocalDate.of(2026, 1, 2),

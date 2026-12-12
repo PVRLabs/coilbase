@@ -9,6 +9,7 @@ import java.io.ByteArrayOutputStream;
 import java.io.IOException;
 import java.io.PrintStream;
 import java.io.PrintWriter;
+import java.net.InetAddress;
 import java.net.ServerSocket;
 import java.net.URI;
 import java.net.http.HttpClient;
@@ -64,6 +65,7 @@ class CoilBaseJexApplicationIT {
         @Override protected DataSource createPrimaryDataSource() { return withDataSource ? ds : null; }
         @Override protected Dialects primaryDialect() { return Dialects.H2; }
         @Override protected void registerRoutes(Jex jex) {
+            jex.config(config -> config.host("127.0.0.1"));
             if (routesFailure != null) throw routesFailure;
             jex.post("/echo", ctx -> ctx.json(ctx.bodyAsClass(Input.class)));
             jex.get("/stamp", ctx -> ctx.json(new Stamp(Instant.parse("2026-01-02T03:04:05Z"))));
@@ -147,6 +149,7 @@ class CoilBaseJexApplicationIT {
     @Test void staticResourcesAndApplicationRoutesCoexist() throws Exception {
         var app = new TestApp(databaseName) {
             @Override protected void registerRoutes(Jex jex) {
+                jex.config(config -> config.host("127.0.0.1"));
                 jex.get("/fragment", ctx -> ctx.contentType("text/html").text("<b>fragment</b>"));
                 jex.get("/overlap", ctx -> ctx.text("dynamic"));
             }
@@ -172,6 +175,7 @@ class CoilBaseJexApplicationIT {
     @Test void explicitRootRouteTakesPrecedenceOverWelcomePage() throws Exception {
         var app = new TestApp(databaseName) {
             @Override protected void registerRoutes(Jex jex) {
+                jex.config(config -> config.host("127.0.0.1"));
                 jex.get("/", ctx -> ctx.text("dynamic root"));
             }
         };
@@ -280,6 +284,7 @@ class CoilBaseJexApplicationIT {
         var app = new CoilBaseJexApplication() {
             @Override protected DataSource createPrimaryDataSource() { return ds; }
             @Override protected void registerRoutes(Jex jex) {
+                jex.config(config -> config.host("127.0.0.1"));
                 jex.get("/dialect", ctx -> ctx.text(db().sql(SqlStatement.of("default").h2("h2"))));
                 jex.get("/one", ctx -> ctx.text(db().query(SqlStatement.of("SELECT 1").h2("SELECT 2"),
                         q -> q.mapTo(Integer.class).one()).toString()));
@@ -316,6 +321,7 @@ class CoilBaseJexApplicationIT {
     @Test void schemaInitializationFailurePreventsStartupAndClosesDataSource() {
         var app = new TestApp(databaseName) {
             @Override protected void registerRoutes(Jex jex) {
+                jex.config(config -> config.host("127.0.0.1"));
                 db().executeScript("CREATE TABLE broken(");
             }
         };
@@ -341,6 +347,7 @@ class CoilBaseJexApplicationIT {
         var app = new TestApp(databaseName) {
             AppLifecycle lifecycle;
             @Override protected void registerRoutes(Jex jex) {
+                jex.config(config -> config.host("127.0.0.1"));
                 lifecycle = jex.lifecycle();
                 monitoring.checks.setThreadFactory(task -> {
                     assertTrue(lifecycle.isReady());
@@ -354,7 +361,7 @@ class CoilBaseJexApplicationIT {
     }
 
     @Test void jexStartFailureClosesDataSourceExactlyOnce() throws IOException {
-        try (var occupied = new ServerSocket(0)) {
+        try (var occupied = new ServerSocket(0, 0, InetAddress.getByName("127.0.0.1"))) {
             var app = new TestApp(databaseName);
             assertThrows(RuntimeException.class, () -> app.start(occupied.getLocalPort()));
             assertEquals(1, app.ds.closes.get());

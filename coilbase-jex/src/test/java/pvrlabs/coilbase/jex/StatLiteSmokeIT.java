@@ -4,6 +4,7 @@ import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import io.avaje.jex.Jex;
 import java.io.IOException;
+import java.net.InetAddress;
 import java.net.ServerSocket;
 import java.net.URI;
 import java.net.http.HttpClient;
@@ -34,6 +35,7 @@ class StatLiteSmokeIT {
                 return h2;
             }
             @Override protected void registerRoutes(Jex jex) {
+                jex.config(config -> config.host("127.0.0.1"));
                 jex.get("/hello", ctx -> ctx.text("hello"));
             }
         };
@@ -42,7 +44,7 @@ class StatLiteSmokeIT {
         var log = temp.resolve("statlite.log");
         try (var client = HttpClient.newBuilder().connectTimeout(Duration.ofSeconds(1)).build()) {
             int port;
-            try (var socket = new ServerSocket(0)) { port = socket.getLocalPort(); }
+            try (var socket = new ServerSocket(0, 0, InetAddress.getByName("127.0.0.1"))) { port = socket.getLocalPort(); }
             var config = temp.resolve("statlite.yaml");
             Files.writeString(config, """
                     server:

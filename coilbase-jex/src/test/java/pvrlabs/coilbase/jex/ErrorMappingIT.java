@@ -22,6 +22,7 @@ class ErrorMappingIT {
 
     static class App extends CoilBaseJexApplication {
         @Override protected void registerRoutes(Jex jex) {
+            jex.config(config -> config.host("127.0.0.1"));
             jex.get("/specific", ctx -> { throw new SpecificProblem(); });
             jex.get("/general", ctx -> { throw new Problem(); });
             jex.get("/wrapped", ctx -> { throw new RuntimeException(new SpecificProblem()); });

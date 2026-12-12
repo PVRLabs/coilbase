@@ -46,7 +46,7 @@ class MetricsExamplesTest {
         app.get("/bad", ctx -> ctx.status(400));
         app.get("/mapped-missing", ctx -> { throw new NotFoundException("missing"); });
         app.get("/boom", ctx -> { throw new IllegalStateException(); });
-        var server = app.port(0).start();
+        var server = app.config(config -> config.host("127.0.0.1")).port(0).start();
         try { check(server.port()); } finally { server.shutdown(); }
     }
 
@@ -65,7 +65,7 @@ class MetricsExamplesTest {
             config.routes.get("/bad", ctx -> ctx.status(400).result("bad"));
             config.routes.get("/mapped-missing", ctx -> ctx.status(404).result("missing"));
             config.routes.get("/boom", ctx -> { throw new IllegalStateException(); });
-        }).start(0);
+        }).start("127.0.0.1", 0);
         try { check(app.port()); } finally { app.stop(); }
     }
 

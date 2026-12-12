@@ -27,6 +27,7 @@ class DiagnosticsIT {
 
     private static class App extends CoilBaseJexApplication {
         protected void registerRoutes(Jex jex) {
+            jex.config(config -> config.host("127.0.0.1"));
             jex.get("/ok", ctx -> ctx.text("ok"));
         }
     }
@@ -154,6 +155,7 @@ class DiagnosticsIT {
     void disabledDiagnosticsLeaveApplicationTrafficAndMissingRoutesCounted() throws Exception {
         var app = new App() {
             protected void registerRoutes(Jex jex) {
+                jex.config(config -> config.host("127.0.0.1"));
                 jex.get("/diagnostics/jobs", ctx -> ctx.text("ordinary"));
             }
         };

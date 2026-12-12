@@ -40,6 +40,7 @@ class MonitoringIT {
 
         @Override
         protected void registerRoutes(Jex jex) {
+            jex.config(config -> config.host("127.0.0.1"));
             jex.get("/ok", ctx -> {
                 try {
                     Thread.sleep(20);
