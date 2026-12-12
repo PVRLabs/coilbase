@@ -23,8 +23,6 @@ to distinguish pending work from failures and confirm progress across two reads.
 
 ## Register a contributor
 
-**Availability:** Since 0.2.0.
-
 Keep the registration returned during setup. For example, in Job Service the
 constructor calls `diagnostics = enableDiagnostics(config)`. After creating the
 worker in `registerRoutes`, the application registers its snapshot method.
@@ -49,8 +47,6 @@ For environment variables, uppercase the key and replace dots with underscores,
 for example `COILBASE_DIAGNOSTICS_APP_NAME`. See [typed configuration](application-configuration.md).
 
 ## Inspect a running application
-
-**Availability:** Since 0.2.0.
 
 1. Authorize the index and every subpath. Install the host filter during
    `registerRoutes` and test anonymous requests to the index, named routes and
