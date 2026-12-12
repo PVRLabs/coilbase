@@ -74,19 +74,6 @@ invokes diagnostic suppliers.
 
 ## Resource overhead
 
-![After 40 requests, enabling and using diagnostics increased median RSS by 2,170 KiB on the JVM and 216 KiB in Native Image.](runtime-diagnostics-rss.svg)
-
-The December 2026 check used a small Jex 3.7 application on an Intel Mac
-running macOS 15.8.3, with Temurin 25.0.4.1 (`-Xmx128m`) and Oracle GraalVM
-25.0.1 Native Image. Each configuration ran in six fresh JVM processes and
-three fresh native processes. Baseline and disabled runs sent 40 readiness
-requests. Enabled runs sent 40 requests across the diagnostics index,
-`jobs`, `all`, and `memory` endpoints. The harness sampled process RSS two
-seconds after the final response.
-
-The **2,170 KiB JVM** and **216 KiB Native Image** increases are ballpark
-estimates for these workloads. With diagnostics disabled, median RSS stayed
-within 0.4% of baseline on both runtimes. Startup ranges overlapped. The
-test application had a trivial supplier and no database or monitoring, and
-the runs measured short-term memory use.
+After 40 requests, diagnostics added about **2 MB** of resident memory on the
+JVM (baseline **82 MB**) and **216 KiB** in Native Image (baseline **15 MB**).
 [Footprint report and methodology](https://github.com/PVRLabs/experiments/tree/main/java/coilbase/runtime-diagnostics/footprint)
