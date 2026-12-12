@@ -17,6 +17,10 @@ java -jar examples/hello-coilbase/target/hello-coilbase.jar
 
 Keep `examples/hello-coilbase/target/lib/` beside the JAR.
 
+## Typed settings and configuration check
+
+**Availability:** Unreleased (0.2.0-SNAPSHOT).
+
 | Setting | System property | Environment variable | Default | Integer range (inclusive) |
 | --- | --- | --- | ---: | --- |
 | HTTP port | `hello.http.port` | `PORT` | 8080 | 0–65535 |
@@ -28,6 +32,8 @@ JAR path to validate settings without starting the server. Unsupported
 arguments exit with status 2. Press Ctrl-C to stop the server.
 See [Application configuration](../../docs/application-configuration.md) for precedence.
 See the [deployment guide](../../docs/deployment.md) for packaging and running a deployment.
+
+## Packaging and verification
 
 This standalone example is separate from the library reactor and published JARs.
 Licensed under [Apache-2.0](../../LICENSE).

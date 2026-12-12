@@ -74,10 +74,6 @@ connection. CoilBase accepts application-provided datasources and cannot enforce
 their timeout behavior. If acquisition or a query never returns, the single
 sampler cannot refresh again and the last result can remain stale indefinitely.
 
-For matched routes, monitoring uses the committed HTTP status when available.
-If a handler sets a status without writing a body, the filter uses that status
-while Jex is still preparing the empty response.
-
 Jex 3.7 bypasses filters for unmatched routes. Monitoring delegates those errors
 to the handler Jex would otherwise select and counts the response with zero
 duration because no supported filter ran before routing. Total duration and
@@ -87,6 +83,14 @@ counting. Exceptions escaping a custom filter or error handler can be mapped
 later and may not be represented accurately. The filter measures request
 processing, not necessarily the full lifetime of a streaming response; counters
 may update just after a client receives its response.
+
+### Status accounting for empty responses
+
+**Availability:** Unreleased (0.2.0-SNAPSHOT).
+
+For matched routes, monitoring uses the committed HTTP status when available.
+If a handler sets a status without writing a body, the filter uses that status
+while Jex is still preparing the empty response.
 
 ## Javalin
 

@@ -4,6 +4,11 @@
 
 ### Added
 
+- Experimental [Jex runtime diagnostics](docs/runtime-diagnostics.md) provide
+  on-demand plain-text snapshots of JVM, memory, thread and application state.
+  Use the registration returned by `app.enableDiagnostics(config)` to add
+  named `Supplier<String>` contributors. Diagnostics default to off and can
+  be enabled independently of monitoring with `coilbase.diagnostics.enabled=true`.
 - Core's optional [`ConfigProperties`](docs/application-configuration.md) reads
   typed settings from system properties and environment variables with defaults
   and validation. Hello CoilBase can check its port and pool size with

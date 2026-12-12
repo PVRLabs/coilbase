@@ -73,6 +73,10 @@ Configuration is application-owned Java, usually objects or records. A small app
 `development()`, `testing()`, or `production()` at the entrypoint. Reading environment variables and JVM system properties
 is ordinary Java, and needs no CoilBase API.
 
+### Optional property helper
+
+**Availability:** Unreleased (0.2.0-SNAPSHOT).
+
 The optional `ConfigProperties` helper in Core resolves and validates individual
 properties from those sources and explicit overrides. Applications construct
 their own configuration and manage dependency lifecycles.

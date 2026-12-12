@@ -10,47 +10,71 @@ Keep public installation instructions on the latest stable version until the
 next release is published. Local examples and verification fixtures use the
 development branch version.
 
+## Feature availability
+
+Place `**Availability:** Unreleased (0.2.0-SNAPSHOT).` directly below the feature
+heading or in its status cell. Use the current development version. In a
+guide covering multiple versions, mark only the affected section. A recipe
+that works with released artifacts needs no unreleased marker.
+
+## Release checklist
+
 [RepoLink](https://github.com/ejboy/agent-scripts#repolink) locates registered local
 repository checkouts.
 
 [mvn-lite](https://github.com/ejboy/agent-scripts#mvn-lite) is an optional wrapper
 for compact Maven output; use `mvn` in its place if unavailable.
 
-1. Update versions, release notes and examples. Run `mvn-lite clean install`
+1. Review availability and snapshot references from the repository root with
+   `rg -n 'Availability:.*Unreleased|SNAPSHOT' --hidden -g '!.git' -g '!target'`.
+   For each feature shipping in this release, replace its marker with the
+   first released version, for example `**Availability:** Since 0.2.0.`.
+   Review the surrounding setup and installation instructions at the same
+   time. Remove obsolete version warnings and development-only prerequisites.
+   For example, when diagnostics ship, replace the development checkout and
+   local `mvn install` requirement in the [diagnostics guide](runtime-diagnostics.md)
+   with a link to the [installation instructions](../README.md#installation).
+   Keep deferred features marked for the next snapshot. Preserve historical
+   records, intentional development-build examples and the convention itself.
+2. Update versions, release notes and examples. Run `mvn-lite clean install`
    from the root so the standalone projects can resolve the new artifacts locally.
    Then run `mvn-lite -f examples/hello-coilbase/pom.xml verify`,
    `mvn-lite -f verification/metrics/pom.xml verify`, and
    `python3 scripts/verify-consumers.py`. The consumer check stages the complete
    reactor and resolves it from separate projects with empty Maven caches.
-2. Commit the release source and documentation, push it, and tag that exact
+3. Commit the release source and documentation, push it, and tag that exact
    commit. Create a GitHub release in `PVRLabs/coilbase` with release notes.
    Mark preview versions as prereleases.
    Upload these seven files, using the chosen version in every filename:
    `coilbase-parent-VERSION.pom`, and the POM, JAR and sources JAR for each of
    `coilbase-core` and `coilbase-jex`. Copy original project POMs to the matching
    release filenames; retain the bytes of all tested artifacts.
-3. Compare each uploaded asset's SHA-256 digest with the local file. Never replace
+4. Compare each uploaded asset's SHA-256 digest with the local file. Never replace
    assets or reuse a published version. Fixes require a new version.
-4. Locate `PVRLabs/maven-repo` with RepoLink when registered, or use its existing
+5. Locate `PVRLabs/maven-repo` with RepoLink when registered, or use its existing
    checkout. Start a submission branch from current `main`. Add one pointer per
    asset at `artifacts/xyz/pvrlabs/ARTIFACT/VERSION/FILENAME.url`. Each pointer
    contains the public GitHub release download URL and its SHA-256 digest on
    separate lines. Include the parent POM and both module POMs.
-5. Open a PR linking the source release and identifying the Apache-2.0 license.
+6. Open a PR linking the source release and identifying the Apache-2.0 license.
    Review coordinates, required assets, provenance and digests, then merge.
    Submission PRs contain pointers only; do not edit `published.json` there.
-6. Update the Maven source checkout to merged `main`. Locate the hosting checkout
+7. Update the Maven source checkout to merged `main`. Locate the hosting checkout
    with `repolink get pvrlabs.github.io` and ensure both working trees are clean.
    From `maven-repo`, run
    `./scripts/publish.sh /path/to/pvrlabs.github.io/maven`. This verifies downloads,
    preserves artifact bytes, generates checksums and Maven metadata, and updates
    the authoritative `maven-repo/published.json`.
-7. Review and commit publication state in `maven-repo`; review and commit generated
+8. Review and commit publication state in `maven-repo`; review and commit generated
    Maven files in `pvrlabs.github.io`. Update its Maven index when necessary so
    the release is discoverable. Push both commits and wait for GitHub Pages.
-8. Verify the public files and checksums at `https://pvrlabs.github.io/maven/`.
+9. Verify the public files and checksums at `https://pvrlabs.github.io/maven/`.
    Repeat standalone consumer resolution against that URL with a fresh Maven
-   cache. Record the release, submission PR, publication commits and validation
+   cache. After stable publication, update and verify the public Maven and
+   Gradle instructions in the README and linked guides against the published
+   repository, artifact names and version. For previews, verify that stable
+   installation examples still use the latest stable release.
+   Record the release, submission PR, publication commits and validation
    results. Publication is complete only after public consumer verification.
 
 The Maven repository's `CONTRIBUTING.md`, `docs/publishing-a-library.md` and

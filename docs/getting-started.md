@@ -57,9 +57,15 @@ and is omitted from the runtime dependencies.
 
 The build copies runtime dependencies into `target/lib/`, referenced by the JAR
 manifest. Keep that directory beside the JAR. The server starts on port 8080;
-set `PORT=8081` before the Java command to change it. Pass `--check-config`
-after the JAR path to validate startup settings before creating resources.
+set `PORT=8081` before the Java command to change it.
 For distribution and Linux service setup, see the [deployment guide](deployment.md).
+
+### Configuration check and startup banner
+
+**Availability:** Unreleased (0.2.0-SNAPSHOT).
+
+Pass `--check-config` after the JAR path to validate startup settings before
+creating resources.
 
 By default, CoilBase Jex prints a one-line banner to standard output at startup.
 

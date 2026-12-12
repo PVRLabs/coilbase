@@ -23,9 +23,9 @@ Applications can also read settings directly with `System.getProperty` or
 
 ## Optional property helper
 
-`ConfigProperties` and the Hello CoilBase preflight example are available
-in the development branch (`0.2.0-SNAPSHOT`). Release 0.1.0 supports the
-plain Java approach above.
+**Availability:** Unreleased (0.2.0-SNAPSHOT).
+
+With CoilBase 0.1.0, use the plain Java approach above.
 
 `pvrlabs.coilbase.ConfigProperties` in Core resolves and validates values
 one at a time. Use `new ConfigProperties()` for system properties, named
@@ -80,6 +80,8 @@ setting. Configuration takes effect when the application constructs resources
 using the record.
 
 ## Configuration preflight
+
+**Availability:** Unreleased (0.2.0-SNAPSHOT).
 
 Hello CoilBase runs the same configuration factory for a deployment check and
 normal startup. The check exits before creating a datasource or server. Invalid

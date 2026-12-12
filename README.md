@@ -134,9 +134,11 @@ Applications supply their own JDBC driver, datasource or pool, and row mappers.
 See [Database Configuration](docs/database-configuration.md) for H2, PostgreSQL
 with HikariCP, schema scripts and datasource ownership.
 
-Plain Java configuration works with the 0.1.0 artifacts above. The optional
-`ConfigProperties` helper is available in the development branch
-(`0.2.0-SNAPSHOT`). [Application configuration](docs/application-configuration.md)
+Plain Java configuration works with the 0.1.0 artifacts above.
+
+### Optional [`ConfigProperties` helper](docs/application-configuration.md#optional-property-helper)
+
+**Availability:** Unreleased (0.2.0-SNAPSHOT).
 
 ## Modules
 
@@ -194,6 +196,13 @@ parent POM and both modules; applications depend only on the modules they need.
 We recommend [StatLite](docs/statlite-monitoring.md) for lightweight monitoring.
 Jex applications can opt in with `enableMonitoring()` to expose HTTP and JVM
 metrics and report primary database health.
+
+### Experimental Jex runtime diagnostics
+
+**Availability:** Unreleased (0.2.0-SNAPSHOT).
+
+See [on-demand snapshots](docs/runtime-diagnostics.md) and the
+[JVM and Native Image overhead measurements](docs/runtime-diagnostics.md#runtime-overhead).
 
 ## OAuth2 and OpenID Connect
 
