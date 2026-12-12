@@ -75,5 +75,5 @@ invokes diagnostic suppliers.
 ## Resource overhead
 
 After 40 requests, diagnostics added about **2 MB** of resident memory on the
-JVM (baseline **82 MB**) and **216 KiB** in Native Image (baseline **15 MB**).
+JVM (baseline **82 MiB**) and **216 KiB** in Native Image (baseline **15 MiB**).
 [Footprint report and methodology](https://github.com/PVRLabs/experiments/tree/main/java/coilbase/runtime-diagnostics/footprint)
