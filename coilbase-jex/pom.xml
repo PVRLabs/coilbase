@@ -8,6 +8,7 @@
   <artifactId>coilbase-jex</artifactId>
   <properties>
     <maven.compiler.release>21</maven.compiler.release>
+    <jackson.version>2.22.4</jackson.version>
   </properties>
   <dependencies>
     <dependency>
@@ -28,12 +29,12 @@
     <dependency>
       <groupId>com.fasterxml.jackson.core</groupId>
       <artifactId>jackson-databind</artifactId>
-      <version>2.22.4</version>
+      <version>${jackson.version}</version>
     </dependency>
     <dependency>
       <groupId>com.fasterxml.jackson.datatype</groupId>
       <artifactId>jackson-datatype-jsr310</artifactId>
-      <version>2.22.4</version>
+      <version>${jackson.version}</version>
     </dependency>
     <dependency>
       <groupId>com.h2database</groupId>

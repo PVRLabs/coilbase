@@ -12,6 +12,7 @@ import org.jdbi.v3.core.transaction.TransactionHandler;
 
 /** Adds only a marker; Jdbi still performs begin, commit, rollback and callback cleanup. */
 final class RollbackAwareTransactions extends DelegatingTransactionHandler {
+    private static final Object INSTALL_LOCK = new Object();
     private final Set<Handle> marked;
 
     private RollbackAwareTransactions(TransactionHandler delegate, Set<Handle> marked) {
@@ -20,12 +21,14 @@ final class RollbackAwareTransactions extends DelegatingTransactionHandler {
     }
 
     static RollbackAwareTransactions install(Jdbi jdbi) {
-        synchronized (jdbi) {
+        if (jdbi.getTransactionHandler() instanceof RollbackAwareTransactions installed) return installed;
+        // A custom handle scope can run application code. Keep it outside the shared lock.
+        if (jdbi.getHandleScope().get() != null) {
+            throw new IllegalStateException("Create RepositoryContext before opening managed handles");
+        }
+        synchronized (INSTALL_LOCK) {
             var delegate = jdbi.getTransactionHandler();
             if (delegate instanceof RollbackAwareTransactions installed) return installed;
-            if (jdbi.getHandleScope().get() != null) {
-                throw new IllegalStateException("Create RepositoryContext before opening managed handles");
-            }
             if (delegate.getClass() != LocalTransactionHandler.class
                     && delegate.getClass() != LocalTransactionHandler.binding().getClass()) {
                 throw new IllegalArgumentException("Rollback-only support requires Jdbi's default local transaction handler");

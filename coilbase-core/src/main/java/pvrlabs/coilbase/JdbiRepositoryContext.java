@@ -100,7 +100,7 @@ public final class JdbiRepositoryContext implements RepositoryContext {
     }
 
     public String sql(SqlStatement statement) {
-        return dialect == null ? statement.sql() : statement.sql(dialect);
+        return dialect == null ? statement.sql() : statement.sqlForKey(dialect);
     }
 
     /** Consume results inside the callback; the query closes before this method returns. */

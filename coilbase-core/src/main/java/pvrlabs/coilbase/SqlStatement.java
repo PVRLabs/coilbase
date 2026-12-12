@@ -57,7 +57,11 @@ public final class SqlStatement {
     }
 
     public String sql(String dialect) {
-        return overrides.getOrDefault(dialectKey(dialect), defaultSql);
+        return sqlForKey(dialectKey(dialect));
+    }
+
+    String sqlForKey(String normalizedKey) {
+        return overrides.getOrDefault(normalizedKey, defaultSql);
     }
 
     static String dialectKey(String dialect) {

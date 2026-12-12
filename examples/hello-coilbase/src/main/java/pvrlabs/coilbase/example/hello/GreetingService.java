@@ -15,11 +15,12 @@ public class GreetingService {
     }
 
     public Greeting greet(String name) {
-        if (name == null || name.isBlank() || name.strip().length() > 80) {
+        String normalized = name == null ? "" : name.strip();
+        if (normalized.isEmpty() || normalized.length() > 80) {
             throw new InvalidNameException();
         }
         return db.transactional(() -> {
-            var greeting = new Greeting(UUID.randomUUID().toString(), "Hello, " + name.strip() + "!");
+            var greeting = new Greeting(UUID.randomUUID().toString(), "Hello, " + normalized + "!");
             greetings.insert(greeting);
             return greeting;
         });

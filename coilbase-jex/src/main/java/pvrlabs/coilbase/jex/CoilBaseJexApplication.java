@@ -54,23 +54,27 @@ public abstract class CoilBaseJexApplication {
     private boolean staticResourcesEnabled;
     private boolean bannerEnabled = true;
 
+    private void requireNotStarted() {
+        if (started.get()) throw new IllegalStateException("Application already started");
+    }
+
     /** Disables the startup banner. Call before starting the application. */
     public final CoilBaseJexApplication disableBanner() {
-        if (started.get()) throw new IllegalStateException("Application already started");
+        requireNotStarted();
         bannerEnabled = false;
         return this;
     }
 
     /** Enables process-local StatLite metrics. Call before starting the application. */
     public final CoilBaseJexApplication enableMonitoring() {
-        if (started.get()) throw new IllegalStateException("Application already started");
+        requireNotStarted();
         monitoringEnabled = true;
         return this;
     }
 
     /** Enables classpath:/static/ resources at the HTTP root. Call before starting the application. */
     public final CoilBaseJexApplication enableStaticResources() {
-        if (started.get()) throw new IllegalStateException("Application already started");
+        requireNotStarted();
         staticResourcesEnabled = true;
         return this;
     }
@@ -108,7 +112,17 @@ public abstract class CoilBaseJexApplication {
                 db = dialect == null ? RepositoryContext.create(dataSource) : RepositoryContext.create(dataSource, dialect);
             }
             var jex = Jex.create().jsonService(jsonService());
-            configureMonitoringIfEnabled(jex);
+
+            if (monitoringEnabled) {
+                monitoring = new JexMonitoring(dataSource);
+                monitoring.install(jex);
+            }
+            installDefaultErrorHandling(jex);
+            configureErrorHandling(jex);
+            registerRoutes(jex);
+            if (staticResourcesEnabled) JexStaticResources.install(jex);
+            if (monitoring != null) monitoring.instrumentUnmatchedRequests(jex);
+
             jex.port(port);
             jex.lifecycle().onShutdown(this::closeOwnedResources);
             var server = jex.start();
@@ -148,20 +162,6 @@ public abstract class CoilBaseJexApplication {
     }
 
     protected JsonService jsonService() { return new JacksonJsonService(objectMapper()); }
-
-    private void configureMonitoringIfEnabled(Jex jex) {
-        // Keep StatLiteMetrics initialization behind the opt-in: disabled applications
-        // should not need to load it, and monitoring may become an optional module.
-        if (monitoringEnabled) {
-            monitoring = new JexMonitoring(dataSource);
-            monitoring.install(jex);
-        }
-        installDefaultErrorHandling(jex);
-        configureErrorHandling(jex);
-        registerRoutes(jex);
-        if (staticResourcesEnabled) JexStaticResources.install(jex);
-        if (monitoring != null) monitoring.instrumentUnmatchedRequests(jex);
-    }
 
     /**
      * Override this hook to register application exception mappings before serving.
@@ -229,10 +229,12 @@ public abstract class CoilBaseJexApplication {
     }
 
     private ErrorResponse errorResponse(Exception failure) {
-        for (Throwable cause = failure; cause != null; cause = cause.getCause()) {
-            for (Class<?> type = cause.getClass(); type != null; type = type.getSuperclass()) {
-                var response = errorMappings.get(type);
-                if (response != null) return response;
+        if (!errorMappings.isEmpty()) {
+            for (Throwable cause = failure; cause != null; cause = cause.getCause()) {
+                for (Class<?> type = cause.getClass(); type != null; type = type.getSuperclass()) {
+                    var response = errorMappings.get(type);
+                    if (response != null) return response;
+                }
             }
         }
         if (failure instanceof NotFoundException) return NOT_FOUND;
@@ -244,11 +246,9 @@ public abstract class CoilBaseJexApplication {
     private void closeOwnedResources() {
         if (!closed.compareAndSet(false, true)) return;
         if (monitoring != null) monitoring.close();
-        if (dataSource == null) return;
+        if (!(dataSource instanceof AutoCloseable closeable)) return;
         try {
-            if (dataSource instanceof AutoCloseable closeable) {
-                closeable.close();
-            }
+            closeable.close();
         } catch (RuntimeException | Error failure) {
             throw failure;
         } catch (Exception failure) {

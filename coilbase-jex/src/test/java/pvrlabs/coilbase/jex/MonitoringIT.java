@@ -21,6 +21,7 @@ import java.util.concurrent.atomic.AtomicReference;
 import javax.sql.DataSource;
 import org.h2.jdbcx.JdbcDataSource;
 import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.AutoClose;
 import org.junit.jupiter.api.Test;
 
 class MonitoringIT {
@@ -47,7 +48,8 @@ class MonitoringIT {
             jex.get("/boom", ctx -> { throw new IllegalStateException("private"); });
         }
     }
-    private final HttpClient client = HttpClient.newHttpClient();
+    @AutoClose
+    private static final HttpClient CLIENT = HttpClient.newHttpClient();
     private final ObjectMapper mapper = new ObjectMapper();
     private Jex.Server server;
 
@@ -59,7 +61,7 @@ class MonitoringIT {
     private HttpResponse<String> get(String path) throws Exception {
         var request = HttpRequest.newBuilder(URI.create("http://127.0.0.1:" + server.port() + path))
                 .GET().build();
-        return client.send(request, HttpResponse.BodyHandlers.ofString());
+        return CLIENT.send(request, HttpResponse.BodyHandlers.ofString());
     }
 
     @Test
@@ -106,7 +108,7 @@ class MonitoringIT {
         }
         var post = HttpRequest.newBuilder(URI.create("http://127.0.0.1:" + server.port() + "/statlite/metrics"))
                 .POST(HttpRequest.BodyPublishers.noBody()).build();
-        assertEquals(404, client.send(post, HttpResponse.BodyHandlers.ofString()).statusCode());
+        assertEquals(404, CLIENT.send(post, HttpResponse.BodyHandlers.ofString()).statusCode());
         assertEquals(5, mapper.readTree(get("/statlite/metrics").body()).path("metrics").path("requests_total").asInt());
     }
 

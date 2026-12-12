@@ -84,7 +84,8 @@ class CoilBaseJexApplicationIT {
         databaseName = "CoilBaseJexApplicationIT_" + test.getTestMethod().orElseThrow().getName();
     }
 
-    final HttpClient client = HttpClient.newHttpClient();
+    @AutoClose
+    private static final HttpClient CLIENT = HttpClient.newHttpClient();
     Jex.Server server;
 
     @AfterEach
@@ -94,7 +95,7 @@ class CoilBaseJexApplicationIT {
         var request = HttpRequest.newBuilder(URI.create("http://127.0.0.1:" + server.port() + path))
                 .method(method, body == null ? HttpRequest.BodyPublishers.noBody() : HttpRequest.BodyPublishers.ofString(body))
                 .header("Content-Type", "application/json").build();
-        return client.send(request, HttpResponse.BodyHandlers.ofString());
+        return CLIENT.send(request, HttpResponse.BodyHandlers.ofString());
     }
 
     @Test

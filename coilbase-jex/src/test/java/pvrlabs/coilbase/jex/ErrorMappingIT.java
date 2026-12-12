@@ -9,6 +9,7 @@ import java.net.http.HttpClient;
 import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
 import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.AutoClose;
 import org.junit.jupiter.api.Test;
 
 import static org.junit.jupiter.api.Assertions.*;
@@ -29,7 +30,8 @@ class ErrorMappingIT {
         }
     }
 
-    final HttpClient client = HttpClient.newHttpClient();
+    @AutoClose
+    private static final HttpClient CLIENT = HttpClient.newHttpClient();
     Jex.Server server;
 
     @AfterEach void stop() {
@@ -38,14 +40,14 @@ class ErrorMappingIT {
     }
 
     private void assertResponse(String path, int status, String code) throws Exception {
-        var response = client.send(HttpRequest.newBuilder(URI.create(
+        var response = CLIENT.send(HttpRequest.newBuilder(URI.create(
                 "http://127.0.0.1:" + server.port() + path)).GET().build(), HttpResponse.BodyHandlers.ofString());
         assertEquals(status, response.statusCode());
         assertEquals("{\"error\":\"" + code + "\"}", response.body());
     }
 
     private void assertJsonFailure(String body, String code) throws Exception {
-        var response = client.send(HttpRequest.newBuilder(URI.create(
+        var response = CLIENT.send(HttpRequest.newBuilder(URI.create(
                 "http://127.0.0.1:" + server.port() + "/echo"))
                 .header("Content-Type", "application/json")
                 .POST(HttpRequest.BodyPublishers.ofString(body)).build(), HttpResponse.BodyHandlers.ofString());

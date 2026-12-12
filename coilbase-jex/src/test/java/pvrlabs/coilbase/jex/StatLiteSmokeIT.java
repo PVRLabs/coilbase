@@ -40,7 +40,7 @@ class StatLiteSmokeIT {
         var server = app.enableMonitoring().start(0);
         Process statlite = null;
         var log = temp.resolve("statlite.log");
-        try {
+        try (var client = HttpClient.newBuilder().connectTimeout(Duration.ofSeconds(1)).build()) {
             int port;
             try (var socket = new ServerSocket(0)) { port = socket.getLocalPort(); }
             var config = temp.resolve("statlite.yaml");
@@ -58,7 +58,6 @@ class StatLiteSmokeIT {
                     """.formatted(port, server.port()));
             statlite = new ProcessBuilder(binary, "--config", config.toString())
                     .directory(temp.toFile()).redirectErrorStream(true).redirectOutput(log.toFile()).start();
-            var client = HttpClient.newBuilder().connectTimeout(Duration.ofSeconds(1)).build();
             var mapper = new ObjectMapper();
             var url = URI.create("http://127.0.0.1:" + port + "/api/v1/status?target=coilbase");
             JsonNode last = null;

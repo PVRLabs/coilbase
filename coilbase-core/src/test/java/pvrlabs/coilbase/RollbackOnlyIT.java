@@ -1,14 +1,70 @@
 package pvrlabs.coilbase;
 
 import java.io.IOException;
+import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.Executors;
 import java.util.concurrent.TimeUnit;
+import org.jdbi.v3.core.HandleScope;
+import org.jdbi.v3.core.extension.HandleSupplier;
 import org.jdbi.v3.core.transaction.TransactionIsolationLevel;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.TestInfo;
 import static org.junit.jupiter.api.Assertions.*;
 
 class RollbackOnlyIT {
+    @Test void concurrentContextsShareOneTransactionHandler(TestInfo test) throws Exception {
+        var jdbi = RepositoryIT.fresh(test, "main");
+        var originalScope = jdbi.getHandleScope();
+        var ready = new CountDownLatch(2);
+        var executor = Executors.newFixedThreadPool(2);
+        RepositoryContext first, second;
+        try {
+            // Both constructors must pass the initial handler check before either can install.
+            jdbi.setHandleScope(new HandleScope() {
+                public HandleSupplier get() {
+                    ready.countDown();
+                    try {
+                        assertTrue(ready.await(5, TimeUnit.SECONDS), "Both constructors must reach the scope check");
+                    } catch (InterruptedException e) {
+                        Thread.currentThread().interrupt();
+                        throw new AssertionError(e);
+                    }
+                    return originalScope.get();
+                }
+                public void set(HandleSupplier supplier) { originalScope.set(supplier); }
+                public void clear() { originalScope.clear(); }
+            });
+            var a = executor.submit(() -> RepositoryContext.create(jdbi));
+            var b = executor.submit(() -> RepositoryContext.create(jdbi));
+            first = a.get(10, TimeUnit.SECONDS);
+            second = b.get(10, TimeUnit.SECONDS);
+        } finally {
+            executor.shutdownNow();
+            jdbi.setHandleScope(originalScope);
+        }
+
+        // Each context checks its captured handler against Jdbi's current handler before marking.
+        assertThrows(RollbackOnlyException.class, () -> jdbi.useTransaction(handle -> {
+            first.markRollbackOnly();
+            second.markRollbackOnly();
+        }));
+    }
+
+    @Test void installationDoesNotRequireTheApplicationOwnedJdbiMonitor(TestInfo test) throws Exception {
+        var jdbi = RepositoryIT.fresh(test, "main");
+        var executor = Executors.newSingleThreadExecutor();
+        try {
+            synchronized (jdbi) {
+                executor.submit(() -> RepositoryContext.create(jdbi)).get(5, TimeUnit.SECONDS);
+            }
+            var installed = jdbi.getTransactionHandler();
+            RepositoryContext.create(jdbi);
+            assertSame(installed, jdbi.getTransactionHandler());
+        } finally {
+            executor.shutdownNow();
+        }
+    }
+
     @Test void nativeOuterBoundaryRollsBackExplicitMarkerDespiteCaughtInnerFailure(TestInfo test) {
         var jdbi = RepositoryIT.fresh(test, "main");
         var rows = RepositoryIT.rows(jdbi);

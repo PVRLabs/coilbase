@@ -31,7 +31,8 @@ class JexErrorsIT {
 
     Jex.Server server;
     int port;
-    final HttpClient client = HttpClient.newHttpClient();
+    @AutoClose
+    private static final HttpClient CLIENT = HttpClient.newHttpClient();
 
     @BeforeEach
     void start() {
@@ -55,7 +56,7 @@ class JexErrorsIT {
         var request = HttpRequest.newBuilder(URI.create("http://127.0.0.1:" + port + path))
                 .method(method, body == null ? HttpRequest.BodyPublishers.noBody() : HttpRequest.BodyPublishers.ofString(body))
                 .header("Content-Type", "application/json").build();
-        return client.send(request, HttpResponse.BodyHandlers.ofString());
+        return CLIENT.send(request, HttpResponse.BodyHandlers.ofString());
     }
 
     @Test void validBodySucceeds() throws Exception {
