@@ -12,7 +12,8 @@ import pvrlabs.coilbase.monitoring.DatabaseHealth;
 import pvrlabs.coilbase.monitoring.StatLiteMetrics;
 
 final class JexMonitoring {
-    private static final String MONITORED_REQUEST = CoilBaseJexApplication.class.getName() + ".monitored";
+    // Absent for unmatched requests, false for diagnostic handlers, true for application traffic.
+    static final String MONITORED_REQUEST = CoilBaseJexApplication.class.getName() + ".monitored";
     private final StatLiteMetrics metrics = new StatLiteMetrics();
     private final Jdbi database;
     final ScheduledThreadPoolExecutor checks;
@@ -40,6 +41,8 @@ final class JexMonitoring {
         if (database != null) databaseStatus = DatabaseHealth.check(database, 2).healthy() ? "UP" : "DOWN";
     }
 
+    String cachedDatabaseStatus() { return databaseStatus; }
+
     void close() {
         if (checks == null) return;
         synchronized (checks) {
@@ -54,9 +57,11 @@ final class JexMonitoring {
             long start = System.nanoTime();
             try { chain.proceed(); }
             finally {
-                int status = ctx.exchange().getResponseCode();
-                if (status <= 0) status = ctx.status();
-                metrics.recordRequest(status > 0 ? status : 204, System.nanoTime() - start);
+                if (Boolean.TRUE.equals(ctx.attribute(MONITORED_REQUEST))) {
+                    int status = ctx.exchange().getResponseCode();
+                    if (status <= 0) status = ctx.status();
+                    metrics.recordRequest(status > 0 ? status : 204, System.nanoTime() - start);
+                }
             }
         });
         jex.get(StatLiteMetrics.PATH, ctx -> {

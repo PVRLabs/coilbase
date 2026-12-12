@@ -13,6 +13,7 @@ import java.util.Map;
 import java.util.Objects;
 import java.util.concurrent.atomic.AtomicBoolean;
 import javax.sql.DataSource;
+import pvrlabs.coilbase.ConfigProperties;
 import pvrlabs.coilbase.Dialects;
 import pvrlabs.coilbase.RepositoryContext;
 
@@ -51,6 +52,7 @@ public abstract class CoilBaseJexApplication {
     private RepositoryContext db;
     private boolean monitoringEnabled;
     JexMonitoring monitoring;
+    private JexDiagnostics diagnostics;
     private boolean staticResourcesEnabled;
     private boolean bannerEnabled = true;
 
@@ -70,6 +72,21 @@ public abstract class CoilBaseJexApplication {
         requireNotStarted();
         monitoringEnabled = true;
         return this;
+    }
+
+    /**
+     * Experimental. Call before startup. Defaults to an inert registration unless
+     * {@code coilbase.diagnostics.enabled} is true. Secure /diagnostics and its
+     * subpaths in the host before exposing them to untrusted clients.
+     */
+    public final Diagnostics enableDiagnostics(ConfigProperties config) {
+        requireNotStarted();
+        if (diagnostics != null) throw new IllegalStateException("Diagnostics already enabled");
+        if (!config.bool("coilbase.diagnostics.enabled", "COILBASE_DIAGNOSTICS_ENABLED", false)) {
+            return (name, supplier) -> {};
+        }
+        diagnostics = new JexDiagnostics(config, getClass());
+        return diagnostics;
     }
 
     /** Enables classpath:/static/ resources at the HTTP root. Call before starting the application. */
@@ -121,6 +138,7 @@ public abstract class CoilBaseJexApplication {
             installDefaultErrorHandling(jex);
             configureErrorHandling(jex);
             registerRoutes(jex);
+            if (diagnostics != null) diagnostics.install(jex, dataSource != null ? monitoring : null);
             if (staticResourcesEnabled) JexStaticResources.install(jex);
             if (monitoring != null) monitoring.instrumentUnmatchedRequests(jex);
 
