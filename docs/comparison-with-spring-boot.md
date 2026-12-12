@@ -72,9 +72,11 @@ Configuration is application-owned Java, usually objects or records. A small app
 `development()`, `testing()`, or `production()` at the entrypoint. Reading environment variables and JVM system properties
 is ordinary Java, and needs no CoilBase API.
 
-Planned, and not shipped, is a standardized `ConfigProperties` abstraction over those sources, potentially with optional
-runtime updates through an application-defined interface. Changing a property would not itself rebuild a datasource or any
-other object already constructed. See [Application configuration](application-configuration.md).
+The planned optional `ConfigProperties` helper in Core will resolve and validate
+individual properties from those sources and explicit overrides. Applications
+will still construct their own configuration and manage dependency lifecycles.
+See [Application configuration](application-configuration.md) for planned scope
+and current usage.
 
 ## Static resources
 
