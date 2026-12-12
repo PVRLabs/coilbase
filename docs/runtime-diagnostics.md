@@ -89,4 +89,4 @@ estimates for these workloads. With diagnostics disabled, median RSS stayed
 within 0.4% of baseline on both runtimes. Startup ranges overlapped. The
 test application had a trivial supplier and no database or monitoring, and
 the runs measured short-term memory use.
-[CoilBase revision used for the measurement](https://github.com/PVRLabs/coilbase/commit/e6af450864458b7b6cd3ed0199ca2b012ea56a0d)
+[Footprint report and methodology](https://github.com/PVRLabs/experiments/tree/main/java/coilbase/runtime-diagnostics/footprint)
