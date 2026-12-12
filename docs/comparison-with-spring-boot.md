@@ -12,6 +12,7 @@ host. Optional `coilbase-jex` already supplies startup, JSON, error handling, an
 without hiding Jex's own APIs. [Framework integrations](framework-integrations.md) describes what stays portable.
 
 For practical migration steps, see the [Spring Boot migration guide](spring-boot-migration.md).
+See the [Spring Boot feature roadmap](spring-boot-feature-roadmap.md) for current coverage, gaps and priorities.
 
 ## At a glance
 
@@ -115,9 +116,13 @@ follows current needs and recorded evidence, not a universal or permanent rankin
 An ORM and generated repositories are outside the SQL-first design. Distributed transactions and advanced propagation are
 unsupported.
 
-Other gaps are preview scope, not a permanent refusal. Integrated authentication and authorization are outside the initial
-release; suitable libraries are still under evaluation. Observability is experimental StatLite: basic request and JVM
-counters, plus automatic primary database health for Jex applications. See [StatLite monitoring](statlite-monitoring.md).
+Applications own authentication and authorization. The [OAuth2 recipe](oauth2.md) shows how to verify JWTs
+and check scopes in a Jex application.
+
+We recommend [StatLite](statlite-monitoring.md) for lightweight monitoring. Jex applications can opt in with
+`enableMonitoring()` to report HTTP and JVM metrics and automatically sample primary database health when a
+primary datasource is configured. The endpoint reports a fixed application status of `UP` even during a database
+outage. Applications define their own readiness checks. CoilBase does not expose a Micrometer registry.
 
 Versioned migrations are a separate choice. They stay with Flyway or Liquibase. Script helpers run SQL only when the
 application calls them. See [Database configuration](database-configuration.md).

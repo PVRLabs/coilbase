@@ -25,6 +25,7 @@ Experiments have used Avaje Jex, Javalin and Micronaut. Read about
 Coming from Spring Boot? See [CoilBase vs Spring Boot](docs/comparison-with-spring-boot.md)
 for architectural trade-offs, and the [Spring Boot migration guide](docs/spring-boot-migration.md)
 for practical migration steps.
+See the [Spring Boot feature roadmap](docs/spring-boot-feature-roadmap.md) for current coverage, gaps and priorities.
 
 Explicit wiring and plain SQL keep application behavior easy to understand and maintain, whether working manually or with AI coding assistants.
 
@@ -190,8 +191,9 @@ parent POM and both modules; applications depend only on the modules they need.
 
 ## Monitoring
 
-Optional [StatLite monitoring](docs/statlite-monitoring.md) provides HTTP and JVM
-metrics, plus automatic primary database health for Jex applications.
+We recommend [StatLite](docs/statlite-monitoring.md) for lightweight monitoring.
+Jex applications can opt in with `enableMonitoring()` to expose HTTP and JVM
+metrics and report primary database health.
 
 ## OAuth2 and OpenID Connect
 
