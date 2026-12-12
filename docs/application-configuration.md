@@ -24,7 +24,7 @@ Applications can also read settings directly with `System.getProperty` or
 ## Optional property helper
 
 `ConfigProperties` and the Hello CoilBase preflight example are available
-in the development branch (`0.1.1-SNAPSHOT`). Release 0.1.0 supports the
+in the development branch (`0.2.0-SNAPSHOT`). Release 0.1.0 supports the
 plain Java approach above.
 
 `pvrlabs.coilbase.ConfigProperties` in Core resolves and validates values

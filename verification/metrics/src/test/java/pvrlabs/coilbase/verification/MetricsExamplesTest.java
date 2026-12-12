@@ -31,6 +31,7 @@ class MetricsExamplesTest {
             try { chain.proceed(); }
             finally {
                 int status = ctx.exchange().getResponseCode();
+                if (status <= 0) status = ctx.status();
                 metrics.recordRequest(status > 0 ? status : 204, System.nanoTime() - start);
             }
         });
@@ -42,7 +43,7 @@ class MetricsExamplesTest {
         app.error(Exception.class, (ctx, e) -> ctx.status(500).text("Error"));
         app.get(StatLiteMetrics.PATH, ctx -> { ctx.header("Cache-Control", "no-store"); ctx.json(metrics.snapshot("UP", null)); });
         app.get("/ok", ctx -> { try { Thread.sleep(20); } catch (InterruptedException e) { Thread.currentThread().interrupt(); } ctx.text("ok"); });
-        app.get("/bad", ctx -> ctx.status(400).text("bad"));
+        app.get("/bad", ctx -> ctx.status(400));
         app.get("/mapped-missing", ctx -> { throw new NotFoundException("missing"); });
         app.get("/boom", ctx -> { throw new IllegalStateException(); });
         var server = app.port(0).start();

@@ -35,7 +35,8 @@ release listed in the
 
 Declarative Jex controllers use `io.avaje:avaje-http-api` for HTTP annotations
 and `io.avaje:avaje-http-jex-generator` as a Maven annotation processor. Use
-the same Avaje HTTP version for both.
+the same Avaje HTTP version for both. The development example pairs Avaje
+HTTP 3.13 with Jex 3.7.
 
 The [Hello CoilBase POM](../examples/hello-coilbase/pom.xml) shows the complete
 configuration.
@@ -63,7 +64,7 @@ For distribution and Linux service setup, see the [deployment guide](deployment.
 By default, CoilBase Jex prints a one-line banner to standard output at startup.
 
 ```text
-()\()\() CoilBase 0.1.1-SNAPSHOT - Spring-like comfort, without the weight.
+()\()\() CoilBase 0.2.0-SNAPSHOT - Spring-like comfort, without the weight.
 ```
 
 The version is omitted when package metadata is unavailable. Applications can

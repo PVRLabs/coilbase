@@ -28,7 +28,7 @@ process-local, opt-in helper for the
 It has no HTTP, JSON, or StatLite runtime dependency. Create one instance per
 application process, record each completed application request once, and serve
 its snapshot using the application's JSON mapper. These examples were checked
-with Jex 3.6 and Javalin 7.2.4; adapt the wiring to the versions and error
+with Jex 3.7 and Javalin 7.2.4; adapt the wiring to the versions and error
 handlers in your application. Jex requires Java 21.
 
 ## Avaje Jex
@@ -74,7 +74,11 @@ connection. CoilBase accepts application-provided datasources and cannot enforce
 their timeout behavior. If acquisition or a query never returns, the single
 sampler cannot refresh again and the last result can remain stale indefinitely.
 
-Jex 3.6 bypasses filters for unmatched routes. Monitoring delegates those errors
+For matched routes, monitoring uses the committed HTTP status when available.
+If a handler sets a status without writing a body, the filter uses that status
+while Jex is still preparing the empty response.
+
+Jex 3.7 bypasses filters for unmatched routes. Monitoring delegates those errors
 to the handler Jex would otherwise select and counts the response with zero
 duration because no supported filter ran before routing. Total duration and
 average latency therefore underestimate unmatched requests. Matched route

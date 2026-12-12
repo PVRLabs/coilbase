@@ -1,10 +1,10 @@
 # Releasing CoilBase artifacts
 
 Use the same version across the parent, Core, Jex, examples and verification
-fixtures. After releasing `0.1.0`, use `0.1.1-SNAPSHOT` on the development branch.
-For the next release, set the version to `0.1.1` and tag that commit `0.1.1`.
-Immediately bump the development branch to `0.1.2-SNAPSHOT`. Preview tags use the
-Maven version, for example `0.1.0-preview2`.
+fixtures. The development branch uses `0.2.0-SNAPSHOT`. For the eventual
+release, set the version to `0.2.0` and use the same value for the Git tag.
+After release, advance the development branch to the next snapshot.
+Preview tags also match the Maven version, for example `0.1.0-preview2`.
 
 Keep public installation instructions on the latest stable version until the
 next release is published. Local examples and verification fixtures use the

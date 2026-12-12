@@ -158,7 +158,7 @@ private void problem(Context ctx, int status, String title, String detail) {
 }
 ```
 
-In Jex 3.6, `ctx.json()` selects `application/json` and writes the response. Setting the content type afterward cannot change committed headers; setting it before `json()` is overridden. Set the desired media type and write the serialized body instead. Test status, media type and the fields your clients rely on. Framework-generated malformed-request responses may differ, so test those separately.
+In Jex 3.7, `ctx.json()` selects `application/json` and writes the response. Setting the content type afterward cannot change committed headers; setting it before `json()` is overridden. Set the desired media type and write the serialized body instead. Test status, media type and the fields your clients rely on. Framework-generated malformed-request responses may differ, so test those separately.
 
 ## Preserve configuration and lifecycle
 

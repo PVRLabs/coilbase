@@ -2,12 +2,35 @@
 
 ## Unreleased
 
-- Core adds [`ConfigProperties`](docs/application-configuration.md) for typed
-  configuration. Hello CoilBase supports `--check-config` to validate settings before startup.
-- Add a [LangChain4j integration recipe](docs/langchain4j.md)
-  demonstrating how to build AI-enabled applications with CoilBase
-  using explicit dependency wiring.
-- Jex prints a one-line startup banner with the CoilBase version.
+### Added
+
+- Core's optional [`ConfigProperties`](docs/application-configuration.md) reads
+  typed settings from system properties and environment variables with defaults
+  and validation. Hello CoilBase can check its port and pool size with
+  `--check-config` before opening a database connection or starting HTTP.
+- Jex prints a one-line banner to standard output by default, including the
+  CoilBase version when available. Call `disableBanner()` before `start()`
+  to suppress it.
+
+### Changed
+
+- Upgrade Avaje Jex and Jex static content to 3.7. Hello CoilBase uses
+  Avaje HTTP API and controller generator 3.13.
+
+### Fixed
+
+- Jex monitoring now counts explicit error statuses on empty responses,
+  including 404s, even when Jex sends headers after the filter returns.
+
+- If scheduling database health checks fails after startup, CoilBase stops
+  Jex, cleans up owned resources and rethrows the original failure.
+- Metrics and transaction setup use private locks to avoid contention with
+  application code synchronizing on shared objects.
+
+### Documentation
+
+- New [LangChain4j](docs/langchain4j.md) and [OAuth2](docs/oauth2.md) guides
+  show how to wire optional integrations in application code.
 
 ## 0.1.0
 

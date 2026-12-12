@@ -43,6 +43,9 @@ class MonitoringIT {
                 }
                 ctx.text("ok");
             });
+            for (int status : new int[]{204, 404, 422, 503}) {
+                jex.get("/empty/" + status, ctx -> ctx.status(status));
+            }
             jex.get("/bad", ctx -> { throw new Bad(); });
             jex.get("/missing", ctx -> { throw new NotFoundException("missing"); });
             jex.get("/boom", ctx -> { throw new IllegalStateException("private"); });
@@ -110,6 +113,21 @@ class MonitoringIT {
                 .POST(HttpRequest.BodyPublishers.noBody()).build();
         assertEquals(404, CLIENT.send(post, HttpResponse.BodyHandlers.ofString()).statusCode());
         assertEquals(5, mapper.readTree(get("/statlite/metrics").body()).path("metrics").path("requests_total").asInt());
+    }
+
+    @Test
+    void countsExplicitStatusesOnEmptyResponses() throws Exception {
+        server = new App().enableMonitoring().start(0);
+        for (int status : new int[]{204, 404, 422, 503}) {
+            var response = get("/empty/" + status);
+            assertEquals(status, response.statusCode());
+            assertEquals("", response.body());
+        }
+        var metrics = mapper.readTree(get("/statlite/metrics").body()).path("metrics");
+        assertEquals(4, metrics.path("requests_total").asInt());
+        assertEquals(1, metrics.path("responses_404_total").asInt());
+        assertEquals(2, metrics.path("responses_4xx_total").asInt());
+        assertEquals(1, metrics.path("responses_5xx_total").asInt());
     }
 
     @Test

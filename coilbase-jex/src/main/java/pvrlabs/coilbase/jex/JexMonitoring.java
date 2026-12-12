@@ -55,6 +55,7 @@ final class JexMonitoring {
             try { chain.proceed(); }
             finally {
                 int status = ctx.exchange().getResponseCode();
+                if (status <= 0) status = ctx.status();
                 metrics.recordRequest(status > 0 ? status : 204, System.nanoTime() - start);
             }
         });
@@ -64,7 +65,7 @@ final class JexMonitoring {
         });
     }
 
-    // Jex 3.6 skips filters when no route matches. Delegate to the same handler
+    // Jex 3.7 skips filters when no route matches. Delegate to the same handler
     // Jex would select, preserving application error mappings and response bodies.
     @SuppressWarnings("unchecked")
     void instrumentUnmatchedRequests(Jex jex) {
