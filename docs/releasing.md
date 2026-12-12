@@ -157,3 +157,18 @@ hosting directory and publication state.
   against the public Maven repository with separate fresh caches and strict
   checksum checking. Both consumers resolved the parent POM from the public
   repository.
+
+## 0.2.0 publication record — 2026-12-12 UTC
+
+- [GitHub release](https://github.com/PVRLabs/coilbase/releases/tag/0.2.0)
+  and [merged pointer submission](https://github.com/PVRLabs/maven-repo/pull/8).
+- Release source `d82eb2ef6751d4302fc91e8e37ebdd6e1680fdd7` passed
+  [CI](https://github.com/PVRLabs/coilbase/actions/runs/49041469543) and
+  [Native Image smoke](https://github.com/PVRLabs/coilbase/actions/runs/49041469578).
+- Publication audit at [maven-repo `650ff75`](https://github.com/PVRLabs/maven-repo/commit/650ff7531c6b7c04582844e61feb71afa922e7aa)
+  and hosted files at [pvrlabs.github.io `47be589`](https://github.com/PVRLabs/pvrlabs.github.io/commit/47be58921c5dd558697a06b2eb1926eb33c8c332).
+- All seven public assets and SHA-256 files matched the release. Maven Core
+  (Java 17, one test) and Jex (Java 21, two tests) passed against the public
+  repository with separate fresh caches and strict checksum checking. Both
+  resolved the public parent POM. Gradle 9.2.0 resolved both dependencies
+  against the public repository with an isolated cache.

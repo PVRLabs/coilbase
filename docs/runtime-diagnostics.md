@@ -2,8 +2,7 @@
 
 **Availability:** Since 0.2.0.
 
-The published 0.1.0 artifacts do not include diagnostics. To try them, build
-the development checkout with `mvn install` and use its `coilbase-jex` version.
+Use the published Jex dependency from the [installation instructions](../README.md#installation).
 
 Jex applications can expose plain-text snapshots independently of
 [StatLite monitoring](statlite-monitoring.md). Diagnostics default to off.

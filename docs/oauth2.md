@@ -7,7 +7,7 @@ covers the REST resource server and provides a local JWKS fixture.
 
 ## Protect REST endpoints
 
-Use `xyz.pvrlabs:coilbase-jex:0.1.0` and `com.nimbusds:nimbus-jose-jwt:10.11.1` as application dependencies
+Use `xyz.pvrlabs:coilbase-jex:0.2.0` and `com.nimbusds:nimbus-jose-jwt:10.11.1` as application dependencies
 with Java 21 or later. Configure the issuer, API audience, allowed signing algorithm and JWKS URL at startup.
 Use the issuer’s documented HTTPS JWKS URL. The recipe accepts `RS256` (default), `RS384` or `RS512`
 as the one allowed algorithm. Its server binds to loopback, and HTTP key retrieval is enabled only on
