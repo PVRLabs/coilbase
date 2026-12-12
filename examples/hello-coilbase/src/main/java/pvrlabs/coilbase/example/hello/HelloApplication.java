@@ -11,7 +11,7 @@ public class HelloApplication extends CoilBaseJexApplication {
     private final Config config;
 
     public HelloApplication() {
-        this(new Config(8080, 4));
+        this(Config.DEFAULTS);
     }
 
     private HelloApplication(Config config) {
@@ -47,12 +47,14 @@ public class HelloApplication extends CoilBaseJexApplication {
     }
 
     private record Config(int port, int maxPoolSize) {
+        private static final Config DEFAULTS = new Config(8080, 4);
+
         static Config load() {
             var properties = new ConfigProperties();
             return new Config(
-                    properties.integer("hello.http.port", "PORT", 8080, 0, 65535),
+                    properties.integer("hello.http.port", "PORT", DEFAULTS.port(), 0, 65535),
                     properties.integer("hello.db.pool.max-size", "HELLO_DB_POOL_MAX_SIZE",
-                            4, 1, Integer.MAX_VALUE));
+                            DEFAULTS.maxPoolSize(), 1, Integer.MAX_VALUE));
         }
     }
 

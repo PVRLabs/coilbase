@@ -1,36 +1,47 @@
 package pvrlabs.coilbase.jex;
 
+import static org.junit.jupiter.api.Assertions.*;
+
 import com.fasterxml.jackson.databind.ObjectMapper;
 import io.avaje.jex.AppLifecycle;
 import io.avaje.jex.Jex;
 import io.avaje.jex.http.NotFoundException;
+import java.lang.reflect.InvocationTargetException;
+import java.lang.reflect.Proxy;
 import java.net.URI;
 import java.net.http.HttpClient;
 import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
-import java.lang.reflect.InvocationTargetException;
-import java.lang.reflect.Proxy;
 import java.sql.SQLException;
-import java.util.concurrent.atomic.AtomicBoolean;
-import java.util.concurrent.atomic.AtomicReference;
-import java.util.concurrent.atomic.AtomicInteger;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.TimeUnit;
+import java.util.concurrent.atomic.AtomicBoolean;
+import java.util.concurrent.atomic.AtomicInteger;
+import java.util.concurrent.atomic.AtomicReference;
 import javax.sql.DataSource;
 import org.h2.jdbcx.JdbcDataSource;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
-import static org.junit.jupiter.api.Assertions.*;
 
 class MonitoringIT {
     static class Bad extends RuntimeException {}
     static class App extends CoilBaseJexApplication {
-        @Override protected void configureErrorHandling() {
+        @Override
+        protected void configureErrorHandling() {
             mapError(NotFoundException.class, 404, "missing");
             mapError(Bad.class, 422, "invalid");
         }
-        @Override protected void registerRoutes(Jex jex) {
-            jex.get("/ok", ctx -> { try { Thread.sleep(20); } catch (InterruptedException e) { Thread.currentThread().interrupt(); } ctx.text("ok"); });
+
+        @Override
+        protected void registerRoutes(Jex jex) {
+            jex.get("/ok", ctx -> {
+                try {
+                    Thread.sleep(20);
+                } catch (InterruptedException e) {
+                    Thread.currentThread().interrupt();
+                }
+                ctx.text("ok");
+            });
             jex.get("/bad", ctx -> { throw new Bad(); });
             jex.get("/missing", ctx -> { throw new NotFoundException("missing"); });
             jex.get("/boom", ctx -> { throw new IllegalStateException("private"); });
@@ -39,20 +50,28 @@ class MonitoringIT {
     private final HttpClient client = HttpClient.newHttpClient();
     private final ObjectMapper mapper = new ObjectMapper();
     private Jex.Server server;
-    @AfterEach void stop() { if (server != null) server.shutdown(); }
 
-    private HttpResponse<String> get(String path) throws Exception {
-        return client.send(HttpRequest.newBuilder(URI.create("http://127.0.0.1:" + server.port() + path)).GET().build(), HttpResponse.BodyHandlers.ofString());
+    @AfterEach
+    void stop() {
+        if (server != null) server.shutdown();
     }
 
-    @Test void disabledByDefaultAndCannotEnableAfterStart() throws Exception {
+    private HttpResponse<String> get(String path) throws Exception {
+        var request = HttpRequest.newBuilder(URI.create("http://127.0.0.1:" + server.port() + path))
+                .GET().build();
+        return client.send(request, HttpResponse.BodyHandlers.ofString());
+    }
+
+    @Test
+    void disabledByDefaultAndCannotEnableAfterStart() throws Exception {
         var app = new App();
         server = app.start(0);
         assertEquals(404, get("/statlite/metrics").statusCode());
         assertThrows(IllegalStateException.class, app::enableMonitoring);
     }
 
-    @Test void countsCompletedRequestsAndPreservesErrorMappings() throws Exception {
+    @Test
+    void countsCompletedRequestsAndPreservesErrorMappings() throws Exception {
         var app = new App();
         assertSame(app, app.enableMonitoring());
         server = app.start(0);
@@ -91,9 +110,11 @@ class MonitoringIT {
         assertEquals(5, mapper.readTree(get("/statlite/metrics").body()).path("metrics").path("requests_total").asInt());
     }
 
-    @Test void customJexNotFoundHandlerIsPreserved() throws Exception {
+    @Test
+    void customJexNotFoundHandlerIsPreserved() throws Exception {
         var app = new App() {
-            @Override protected void configureErrorHandling(Jex jex) {
+            @Override
+            protected void configureErrorHandling(Jex jex) {
                 jex.error(NotFoundException.class, (ctx, error) -> ctx.status(410).text("custom missing"));
             }
         };
@@ -107,7 +128,8 @@ class MonitoringIT {
         assertEquals(0, metrics.path("responses_404_total").asInt());
     }
 
-    @Test void primaryDatabaseHealthIsCachedAndRecovers() throws Exception {
+    @Test
+    void primaryDatabaseHealthIsCachedAndRecovers() throws Exception {
         var h2 = new JdbcDataSource();
         h2.setURL("jdbc:h2:mem:monitoring;DB_CLOSE_DELAY=-1");
         var available = new AtomicBoolean(true);
@@ -125,12 +147,20 @@ class MonitoringIT {
                         }
                         if (!available.get()) throw new SQLException("database unavailable");
                     }
-                    try { return method.invoke(h2, args); }
-                    catch (InvocationTargetException e) { throw e.getCause(); }
+                    try {
+                        return method.invoke(h2, args);
+                    } catch (InvocationTargetException e) {
+                        throw e.getCause();
+                    }
                 });
         var app = new App() {
-            @Override protected DataSource createPrimaryDataSource() { return source; }
-            @Override protected void registerRoutes(Jex jex) {
+            @Override
+            protected DataSource createPrimaryDataSource() {
+                return source;
+            }
+
+            @Override
+            protected void registerRoutes(Jex jex) {
                 lifecycle.set(jex.lifecycle());
                 super.registerRoutes(jex);
             }
@@ -153,7 +183,8 @@ class MonitoringIT {
         assertEquals("UP", mapper.readTree(get("/statlite/metrics").body()).path("database_status").asText());
     }
 
-    @Test void omitsDatabaseStatusUntilInitialCheckCompletes() throws Exception {
+    @Test
+    void omitsDatabaseStatusUntilInitialCheckCompletes() throws Exception {
         var h2 = new JdbcDataSource();
         h2.setURL("jdbc:h2:mem:monitoring_initial;DB_CLOSE_DELAY=-1");
         var entered = new CountDownLatch(1);
@@ -164,11 +195,17 @@ class MonitoringIT {
                         entered.countDown();
                         if (!release.await(5, TimeUnit.SECONDS)) throw new SQLException("check timed out");
                     }
-                    try { return method.invoke(h2, args); }
-                    catch (InvocationTargetException e) { throw e.getCause(); }
+                    try {
+                        return method.invoke(h2, args);
+                    } catch (InvocationTargetException e) {
+                        throw e.getCause();
+                    }
                 });
         var app = new App() {
-            @Override protected DataSource createPrimaryDataSource() { return source; }
+            @Override
+            protected DataSource createPrimaryDataSource() {
+                return source;
+            }
         };
         try {
             server = app.enableMonitoring().start(0);

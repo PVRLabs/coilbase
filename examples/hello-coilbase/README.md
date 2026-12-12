@@ -15,11 +15,15 @@ mvn -f examples/hello-coilbase/pom.xml clean verify
 java -jar examples/hello-coilbase/target/hello-coilbase.jar
 ```
 
-Keep `examples/hello-coilbase/target/lib/` beside the JAR. The server listens on
-port 8080 by default. Set `PORT=8081` or pass `-Dhello.http.port=8081`
-before `-jar` to change it. If supplied, the port must be an integer from
-0 to 65535. Set `HELLO_DB_POOL_MAX_SIZE` to change the Hikari pool maximum
-from its default of 4. Pass `--check-config` as the sole argument after the
+Keep `examples/hello-coilbase/target/lib/` beside the JAR.
+
+| Setting | System property | Environment variable | Default | Integer range (inclusive) |
+| --- | --- | --- | ---: | --- |
+| HTTP port | `hello.http.port` | `PORT` | 8080 | 0–65535 |
+| Maximum Hikari pool size | `hello.db.pool.max-size` | `HELLO_DB_POOL_MAX_SIZE` | 4 | 1–2147483647 |
+
+Set `PORT=8081` or pass `-Dhello.http.port=8081` before `-jar` to change the port.
+Pass `--check-config` as the sole argument after the
 JAR path to validate settings without starting the server. Unsupported
 arguments exit with status 2. Press Ctrl-C to stop the server.
 See [Application configuration](../../docs/application-configuration.md) for precedence.

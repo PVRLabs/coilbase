@@ -12,26 +12,37 @@ class ConfigPropertiesTest {
     private static final String KEY = "coilbase.test.config.value";
 
     @Test
-    void resolvesSourcesInOrderAndSnapshotsOverrides() {
+    void resolvesEnvironmentBeforeDefaultAndAfterSystemProperty() {
         String environment = System.getenv("PATH");
         assumeTrue(environment != null);
+        String previous = System.clearProperty(KEY);
+        try {
+            var properties = new ConfigProperties();
+            assertEquals(environment, properties.string(KEY, "PATH", "default"));
+            System.setProperty(KEY, "system");
+            assertEquals("system", properties.string(KEY, "PATH", "default"));
+        } finally {
+            if (previous == null) System.clearProperty(KEY);
+            else System.setProperty(KEY, previous);
+        }
+    }
+
+    @Test
+    void resolvesSystemPropertiesAndSnapshotsOverrides() {
         String previous = System.getProperty(KEY);
         try {
             System.clearProperty(KEY);
             var properties = new ConfigProperties();
             assertEquals("default", properties.string(KEY, null, "default"));
-            assertEquals(environment, properties.string(KEY, "PATH", "default"));
-
-            System.setProperty(KEY, "system");
-            assertEquals("system", properties.string(KEY, "PATH", "default"));
             System.setProperty(KEY, "17");
+            assertEquals(17, properties.integer(KEY, null, 42));
 
             var overrides = new HashMap<>(Map.of(KEY, ""));
             var overridden = new ConfigProperties(overrides);
             overrides.put(KEY, "changed");
-            assertEquals("", overridden.string(KEY, "PATH", "default"));
-            assertThrows(IllegalArgumentException.class, () -> overridden.required(KEY, "PATH"));
-            assertThrows(IllegalArgumentException.class, () -> overridden.integer(KEY, "PATH", 42));
+            assertEquals("", overridden.string(KEY, null, "default"));
+            assertThrows(IllegalArgumentException.class, () -> overridden.required(KEY, null));
+            assertThrows(IllegalArgumentException.class, () -> overridden.integer(KEY, null, 42));
         } finally {
             if (previous == null) System.clearProperty(KEY);
             else System.setProperty(KEY, previous);

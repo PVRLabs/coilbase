@@ -67,16 +67,14 @@ public final class ConfigProperties {
             throw invalid(property, variable, "default must be an integer from " + min + " to " + max);
         }
         String value = string(property, variable, null);
-        int number;
+        if (value == null) return fallback;
         try {
-            number = value == null ? fallback : Integer.parseInt(value);
+            int number = Integer.parseInt(value);
+            if (number >= min && number <= max) return number;
         } catch (NumberFormatException ignored) {
-            throw invalid(property, variable, "expected an integer from " + min + " to " + max);
+            // Keep the supplied value and parser details out of the error.
         }
-        if (number < min || number > max) {
-            throw invalid(property, variable, "expected an integer from " + min + " to " + max);
-        }
-        return number;
+        throw invalid(property, variable, "expected an integer from " + min + " to " + max);
     }
 
     /** Accepts exactly lowercase {@code true} and {@code false}. */

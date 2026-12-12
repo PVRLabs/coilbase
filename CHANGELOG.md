@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased
+
+- Core adds [`ConfigProperties`](docs/application-configuration.md) for typed
+  configuration. Hello CoilBase supports `--check-config` to validate settings before startup.
+- Jex prints a one-line startup banner with the CoilBase version.
+
 ## 0.1.0
 
 - First stable release of Core and the optional Avaje Jex integration.
