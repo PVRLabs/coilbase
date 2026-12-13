@@ -24,7 +24,7 @@ See the [Spring Boot feature roadmap](spring-boot-feature-roadmap.md) for curren
 | HTTP | Spring MVC or WebFlux | Host routing. `coilbase-jex` adds startup, JSON, errors, and lifecycle |
 | Persistence | JDBC, JPA, or Spring Data | SQL-first Jdbi, with optional dialect overrides |
 | Transactions | Declarative `@Transactional`, propagation and rollback rules | Explicit transactions scoped to a Jdbi instance and thread; nested operations join the existing transaction |
-| Configuration | Property binding and profiles | Application-owned Java objects and records; explicit environment and system property access |
+| Configuration | Property binding and profiles | Typed Java settings with defaults, validation, and environment or JVM system property overrides |
 | Testing | Spring Test, context and slice tests | Plain Java unit tests, `TestRepositoryContext`, JDBC integration tests |
 
 Wiring, SQL, and configuration status are in [Getting started](getting-started.md),
@@ -69,18 +69,20 @@ Core ships no DI runtime.
 
 ## Configuration
 
-Configuration is application-owned Java, usually objects or records. A small application can hardcode values or select
-`development()`, `testing()`, or `production()` at the entrypoint. Reading environment variables and JVM system properties
-is ordinary Java, and needs no CoilBase API.
+Define typed application settings in Java objects or records with defaults and
+validation. Override them through environment variables or JVM system properties
+without changing application code. Applications construct their own configuration
+and manage dependency lifecycles.
 
 ### Optional property helper
 
 **Availability:** Since 0.2.0.
 
-The optional `ConfigProperties` helper in Core resolves and validates individual
-properties from those sources and explicit overrides. Applications construct
-their own configuration and manage dependency lifecycles.
-See [Application configuration](application-configuration.md) for both approaches.
+The optional `ConfigProperties` helper in Core handles lookup, parsing, and
+validation, including explicit overrides supplied by application code. You can
+also read properties directly in Java and choose defaults in factories such as
+`development()`, `testing()`, or `production()`. See
+[Application configuration](application-configuration.md) for both approaches.
 
 ## Static resources
 

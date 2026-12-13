@@ -2,10 +2,14 @@
 
 **Availability:** Since 0.2.0.
 
-Use the published Jex dependency from the [installation instructions](../README.md#installation).
+Application-level runtime diagnostics give developers and AI coding agents
+on-demand, plain-text snapshots of built-in JVM information and custom
+application components when investigating a running application.
 
-Jex applications can expose plain-text snapshots independently of
-[StatLite monitoring](statlite-monitoring.md). Diagnostics default to off.
+The Jex integration provides diagnostics independently of
+[StatLite monitoring](statlite-monitoring.md). Use the published Jex dependency
+from the [installation instructions](../README.md#installation). Diagnostics
+default to off.
 Before enabling them, protect both `/diagnostics` and its subpaths with your
 application's access controls. Suppliers can expose sensitive application state.
 
@@ -17,8 +21,9 @@ collecting data. Read one contributor with `GET /diagnostics/memory` or
 request every contributor with `GET /diagnostics/all`. Suppliers run on
 request threads and must be thread-safe.
 
-Follow the [Job Service walkthrough](../examples/job-service#troubleshoot-a-batch)
-to distinguish pending work from failures and confirm progress across two reads.
+Run Job Service, a background job processing example, and follow its
+[troubleshooting walkthrough](../examples/job-service#troubleshoot-a-batch) to
+distinguish pending work from failures and confirm progress across two reads.
 
 ## Register a contributor
 

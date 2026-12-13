@@ -1,35 +1,18 @@
 # Application configuration
 
-Use ordinary Java to choose configuration at the entrypoint, then pass it to
-the components that need it. An application can group its settings in a record
-and define factories such as `development()`, `testing()` and `production()`.
-
-```java
-record AppConfig(int port) {
-    AppConfig {
-        if (port < 0 || port > 65535) {
-            throw new IllegalArgumentException("port must be between 0 and 65535");
-        }
-    }
-
-    static AppConfig development() {
-        return new AppConfig(8080);
-    }
-}
-```
-
-Applications can also read settings directly with `System.getProperty` or
-`System.getenv` and handle conversion and validation in their factories.
+Define typed application settings in Java with defaults and validation. Override
+them through environment variables or JVM system properties without changing
+application code. Load the settings at the entry point and pass them to the
+components that need them.
 
 ## Optional property helper
 
 **Availability:** Since 0.2.0.
 
-With CoilBase 0.2.0, use `ConfigProperties` or the plain Java approach above.
-
-`pvrlabs.coilbase.ConfigProperties` in Core resolves and validates values
-one at a time. Use `new ConfigProperties()` for system properties, named
-environment variables and defaults. Use `new ConfigProperties(overrides)`
+The optional `pvrlabs.coilbase.ConfigProperties` helper in Core looks up, parses,
+and validates settings one at a time. Use `new ConfigProperties()` for JVM
+system properties, named environment variables and defaults. Use
+`new ConfigProperties(overrides)`
 when application code needs to supply higher-priority values, such as test
 fixtures that avoid changing system properties. The map is keyed by JVM
 property name, and the helper takes an immutable snapshot.
@@ -79,16 +62,43 @@ from strict parsing. Its record still owns any rules involving more than one
 setting. Configuration takes effect when the application constructs resources
 using the record.
 
+## Manual configuration in Java
+
+You can group settings in a record and define factories such as `development()`,
+`testing()` and `production()`. To load deployment overrides directly, read
+`System.getProperty` or `System.getenv` in your factories and handle conversion
+and validation in Java.
+
+```java
+record AppConfig(int port) {
+    AppConfig {
+        if (port < 0 || port > 65535) {
+            throw new IllegalArgumentException("port must be between 0 and 65535");
+        }
+    }
+
+    static AppConfig development() {
+        return new AppConfig(8080);
+    }
+}
+```
+
 ## Configuration preflight
 
-**Availability:** Since 0.2.0.
+Because configuration is defined and validated in Java, applications can implement
+a configuration check without initializing databases, starting HTTP servers, or
+creating other resources.
 
-Hello CoilBase runs the same configuration factory for a deployment check and
-normal startup. The check exits before creating a datasource or server. Invalid
-configuration exits with an error in either mode.
+For example,
+[Hello CoilBase](../examples/hello-coilbase/README.md#typed-settings-and-configuration-check)
+implements a `--check-config` command-line argument that runs the same
+configuration factory used during normal startup and exits after validation.
 
 ```sh
 java -Dhello.http.port=8081 -jar hello-coilbase.jar --check-config
 ```
+
+Applications own their command-line argument handling and can adopt this pattern
+as needed.
 
 For datasource choices and ownership, see [Database configuration](database-configuration.md).

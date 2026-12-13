@@ -132,12 +132,11 @@ Applications supply their own JDBC driver, datasource or pool, and row mappers.
 See [Database Configuration](docs/database-configuration.md) for H2, PostgreSQL
 with HikariCP, schema scripts and datasource ownership.
 
-The optional [`ConfigProperties` helper](docs/application-configuration.md#optional-property-helper)
-supports typed configuration with environment variables, system properties,
-defaults, and validation.
-
-Jex applications can support `--check-config` for preflight validation, as shown
-in [Hello CoilBase](docs/application-configuration.md#configuration-preflight).
+Define typed application settings in Java with defaults and validation. Override
+them through environment variables or JVM system properties without changing
+application code. The optional
+[`ConfigProperties` helper](docs/application-configuration.md#optional-property-helper)
+handles lookup, parsing, and validation.
 
 ## Modules
 
@@ -160,13 +159,14 @@ metrics and report primary database health.
 
 ### Runtime diagnostics (Experimental)
 
-Inspect a running Jex application through on-demand, plain-text snapshots of JVM,
-memory, threads, and custom application state. Diagnostics are opt-in and work
-independently of external monitoring.
+Application-level runtime diagnostics give developers and AI coding agents
+on-demand, plain-text snapshots of JVM information, memory, threads, and custom
+components when investigating a running application. The Jex integration
+provides this opt-in capability independently of external monitoring.
 
-Try [Job Service](examples/job-service) to distinguish a paused queue from a
-failed job and verify progress across two snapshots. See [on-demand snapshots](docs/runtime-diagnostics.md) and the
-[JVM and Native Image overhead measurements](docs/runtime-diagnostics.md#resource-overhead).
+Run [Job Service](examples/job-service), a background job processing example, to
+distinguish a paused queue from a failed job and verify progress across two
+snapshots. See the [runtime diagnostics guide](docs/runtime-diagnostics.md).
 
 ## Integrations
 
