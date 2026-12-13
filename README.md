@@ -183,6 +183,8 @@ memory and more.
 
 [LangChain4j integration guide](docs/langchain4j.md)
 
+Explore the [Feature Spotlight](https://pvrlabs.xyz/coilbase/spotlight.html) for noteworthy capabilities, practical examples, and integration recipes.
+
 ## Practical guidance
 
 - **Transactions:** `transactional` defines a synchronous boundary on one datasource.
