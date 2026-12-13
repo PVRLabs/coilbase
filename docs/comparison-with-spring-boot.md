@@ -79,10 +79,9 @@ and manage dependency lifecycles.
 **Availability:** Since 0.2.0.
 
 The optional `ConfigProperties` helper in Core handles lookup, parsing, and
-validation, including explicit overrides supplied by application code. You can
-also read properties directly in Java and choose defaults in factories such as
-`development()`, `testing()`, or `production()`. See
-[Application configuration](application-configuration.md) for both approaches.
+validation, including explicit overrides supplied by application code.
+Applications can also use ordinary Java for configuration. See
+[Application configuration](application-configuration.md) for details.
 
 ## Static resources
 

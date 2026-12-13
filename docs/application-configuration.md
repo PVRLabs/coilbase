@@ -62,27 +62,6 @@ from strict parsing. Its record still owns any rules involving more than one
 setting. Configuration takes effect when the application constructs resources
 using the record.
 
-## Manual configuration in Java
-
-You can group settings in a record and define factories such as `development()`,
-`testing()` and `production()`. To load deployment overrides directly, read
-`System.getProperty` or `System.getenv` in your factories and handle conversion
-and validation in Java.
-
-```java
-record AppConfig(int port) {
-    AppConfig {
-        if (port < 0 || port > 65535) {
-            throw new IllegalArgumentException("port must be between 0 and 65535");
-        }
-    }
-
-    static AppConfig development() {
-        return new AppConfig(8080);
-    }
-}
-```
-
 ## Configuration preflight
 
 Because configuration is defined and validated in Java, applications can implement
