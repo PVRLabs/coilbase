@@ -4,14 +4,12 @@
 
 ## Why CoilBase?
 
-CoilBase is a lightweight foundation for maintainable Java applications. It brings
-familiar repository and service organization, explicit transaction boundaries,
-and constructor wiring to applications that do not need a large framework runtime.
-You keep SQL, business logic and resource ownership visible.
+CoilBase is a lightweight foundation for maintainable Java applications with a
+Spring Boot-like development experience and a small runtime. It offers a familiar
+controller → service → repository structure, explicit transaction boundaries, and
+constructor wiring.
 
-The application structure is familiar to Spring Boot developers: repositories
-for data access, services for business logic, and MVC-style controller → service →
-repository organization. Controllers and routes use the HTTP framework's native APIs.
+Explicit wiring and plain SQL keep application behavior easy to understand and maintain, whether working manually or with AI coding assistants.
 
 CoilBase builds on Jdbi for persistence, adding repository and transaction
 management conveniences. Core is independent of HTTP frameworks and DI containers,
@@ -26,8 +24,6 @@ Coming from Spring Boot? See [CoilBase vs Spring Boot](docs/comparison-with-spri
 for architectural trade-offs, and the [Spring Boot migration guide](docs/spring-boot-migration.md)
 for practical migration steps.
 See the [Spring Boot feature roadmap](docs/spring-boot-feature-roadmap.md) for current coverage, gaps and priorities.
-
-Explicit wiring and plain SQL keep application behavior easy to understand and maintain, whether working manually or with AI coding assistants.
 
 ### Minimal lock-in
 
@@ -104,12 +100,13 @@ Add the PVR Labs Maven repository to your project's `pom.xml`:
 </repositories>
 ```
 
-Then add Core (Java 17+) to your dependencies:
+Add the recommended Jex integration to your dependencies. It requires Java 21+
+and includes Core.
 
 ```xml
 <dependency>
   <groupId>xyz.pvrlabs</groupId>
-  <artifactId>coilbase-core</artifactId>
+  <artifactId>coilbase-jex</artifactId>
   <version>0.2.0</version>
 </dependency>
 ```
@@ -124,18 +121,23 @@ repositories {
 }
 
 dependencies {
-    implementation("xyz.pvrlabs:coilbase-core:0.2.0")
+    implementation("xyz.pvrlabs:coilbase-jex:0.2.0")
 }
 ```
 
-For the optional Jex integration (Java 21+), use `xyz.pvrlabs:coilbase-jex:0.2.0`.
-It includes Core. See the [release notes](RELEASE_NOTES.md) for compatibility
-expectations.
+For Java 17+ applications using Core on its own or with another HTTP framework,
+use `xyz.pvrlabs:coilbase-core:0.2.0`. See the [release notes](RELEASE_NOTES.md)
+for compatibility expectations.
 Applications supply their own JDBC driver, datasource or pool, and row mappers.
 See [Database Configuration](docs/database-configuration.md) for H2, PostgreSQL
 with HikariCP, schema scripts and datasource ownership.
 
-For typed settings, see the optional [`ConfigProperties` helper](docs/application-configuration.md#optional-property-helper).
+The optional [`ConfigProperties` helper](docs/application-configuration.md#optional-property-helper)
+supports typed configuration with environment variables, system properties,
+defaults, and validation.
+
+Jex applications can support `--check-config` for preflight validation, as shown
+in [Hello CoilBase](docs/application-configuration.md#configuration-preflight).
 
 ## Modules
 
@@ -147,6 +149,39 @@ For typed settings, see the optional [`ConfigProperties` helper](docs/applicatio
 Core depends on Jdbi, with no Jex, Jackson, Avaje HTTP, DI container or annotation
 processing requirement. The Jex module intentionally brings Jex and Jackson as
 regular transitive dependencies, including Java time support for default ISO-8601 JSON.
+
+## Operations and diagnostics
+
+### Monitoring with StatLite
+
+We recommend [StatLite](docs/statlite-monitoring.md) for lightweight monitoring.
+Jex applications can opt in with `enableMonitoring()` to expose HTTP and JVM
+metrics and report primary database health.
+
+### Runtime diagnostics (Experimental)
+
+Inspect a running Jex application through on-demand, plain-text snapshots of JVM,
+memory, threads, and custom application state. Diagnostics are opt-in and work
+independently of external monitoring.
+
+Try [Job Service](examples/job-service) to distinguish a paused queue from a
+failed job and verify progress across two snapshots. See [on-demand snapshots](docs/runtime-diagnostics.md) and the
+[JVM and Native Image overhead measurements](docs/runtime-diagnostics.md#resource-overhead).
+
+## Integrations
+
+### OAuth2 and OpenID Connect
+
+Protect a Jex REST API with JWT access tokens and application-owned scope checks.
+See the [OAuth2 integration guide](docs/oauth2.md) for the runnable recipe and browser login alternatives.
+
+### AI applications with LangChain4j
+
+Build AI-powered applications without Spring AI or additional CoilBase modules.
+LangChain4j supports chat, structured output, tool calling, RAG, conversation
+memory and more.
+
+[LangChain4j integration guide](docs/langchain4j.md)
 
 ## Practical guidance
 
@@ -187,33 +222,6 @@ host's native APIs. Plain Jdbi remains a good choice when these conventions add 
 For standalone consumer and parent-POM resolution checks, see
 [consumer verification](verification/README.md). Maven distribution includes the
 parent POM and both modules; applications depend only on the modules they need.
-
-## Monitoring
-
-We recommend [StatLite](docs/statlite-monitoring.md) for lightweight monitoring.
-Jex applications can opt in with `enableMonitoring()` to expose HTTP and JVM
-metrics and report primary database health.
-
-### Experimental Jex runtime diagnostics
-
-**Availability:** Since 0.2.0.
-
-Try [Job Service](examples/job-service) to distinguish a paused queue from a
-failed job and verify progress across two snapshots. See [on-demand snapshots](docs/runtime-diagnostics.md) and the
-[JVM and Native Image overhead measurements](docs/runtime-diagnostics.md#runtime-overhead).
-
-## OAuth2 and OpenID Connect
-
-Protect a Jex REST API with JWT access tokens and application-owned scope checks.
-See the [OAuth2 integration guide](docs/oauth2.md) for the runnable recipe and browser login alternatives.
-
-## AI applications
-
-Build AI-powered applications without Spring AI or additional CoilBase modules.
-LangChain4j supports chat, structured output, tool calling, RAG, conversation
-memory and more.
-
-[LangChain4j integration guide](docs/langchain4j.md)
 
 ## Development
 
