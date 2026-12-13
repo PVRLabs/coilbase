@@ -135,11 +135,7 @@ Applications supply their own JDBC driver, datasource or pool, and row mappers.
 See [Database Configuration](docs/database-configuration.md) for H2, PostgreSQL
 with HikariCP, schema scripts and datasource ownership.
 
-Applications can configure components in plain Java or use the optional property helper.
-
-### Optional [`ConfigProperties` helper](docs/application-configuration.md#optional-property-helper)
-
-**Availability:** Since 0.2.0.
+For typed settings, see the optional [`ConfigProperties` helper](docs/application-configuration.md#optional-property-helper).
 
 ## Modules
 
