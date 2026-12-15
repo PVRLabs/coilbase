@@ -2,6 +2,9 @@
 
 **Spring-like comfort, without the weight.**
 
+CoilBase is a lightweight Java application foundation built on Jdbi, with
+explicit SQL, constructor wiring, and a Spring Boot-like development experience.
+
 ## Start a new application
 
 ```bash
@@ -14,10 +17,8 @@ Run the command above and follow the instructions printed by the script to build
 
 ## Why CoilBase?
 
-CoilBase is a lightweight foundation for maintainable Java applications with a
-Spring Boot-like development experience and a small runtime. It offers a familiar
-controller → service → repository structure, explicit transaction boundaries, and
-constructor wiring.
+CoilBase combines a familiar controller → service → repository structure
+with explicit transaction boundaries and a small runtime.
 
 Explicit wiring and plain SQL keep application behavior easy to understand and maintain, whether working manually or with AI coding assistants.
 
