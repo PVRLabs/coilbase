@@ -88,8 +88,13 @@ for compact Maven output; use `mvn` in its place if unavailable.
    Repeat standalone consumer resolution against that URL with a fresh Maven
    cache. After stable publication, update and verify the public Maven and
    Gradle instructions in the README and linked guides against the published
-   repository, artifact names and version. For previews, verify that stable
-   installation examples still use the latest stable release.
+   repository, artifact names and version. Set `COILBASE_VERSION` in
+   [`init.sh`](../init.sh) to the newly published stable version. Run
+   `bash .github/scripts/init-smoke.sh` to build a generated application with a
+   fresh Maven cache and verify its packaged HTTP endpoint. Merge the script
+   update into `main`. The website's short URL redirects to the script on GitHub
+   and requires no separate website publication. For previews, verify that
+   the installation examples and initializer still use the latest stable release.
    Record the release, submission PR, publication commits and validation
    results. Publication is complete only after public consumer verification.
 

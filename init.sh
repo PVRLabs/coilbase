@@ -225,6 +225,11 @@ curl -fsS http://localhost:8080/greetings
 
 Keep the JAR and its sibling \`lib/\` directory together. Set \`PORT\` to
 choose a different HTTP port.
+
+## Next steps
+
+The [Hello CoilBase walkthrough](https://github.com/PVRLabs/coilbase/blob/main/docs/getting-started.md#hello-coilbase-walkthrough)
+shows how to wire a service layer and manage transactions.
 EOF
 
     cat > "$main_java/Application.java" <<EOF
