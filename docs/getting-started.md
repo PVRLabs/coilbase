@@ -1,5 +1,29 @@
 # Getting started
 
+## Start a new application
+
+Use the initialization script to generate a standalone project. It includes a
+Maven build, an annotated Jex controller, a greeting stored in embedded H2, and
+an HTTP integration test. Generation requires Bash. Building and running the
+application requires JDK 21+ and Maven 3.9+.
+
+```bash
+curl -fsSL https://pvrlabs.xyz/coilbase/init.sh | bash -s -- my-app
+```
+
+Run the command above and follow the instructions printed by the script to build and start your application.
+
+The Java package defaults to `com.example`, and the Maven group ID defaults to
+the Java package. To set both explicitly, run this from the directory where you
+want to create the project.
+
+```bash
+curl -fsSL https://pvrlabs.xyz/coilbase/init.sh | bash -s -- my-app \
+  --package com.mycompany.myapp --group-id com.mycompany
+```
+
+## Hello CoilBase walkthrough
+
 Build a greetings API with an annotated controller, database-backed repository,
 service transaction and explicit constructor wiring. Annotated Avaje HTTP
 controllers are the recommended starting point for CoilBase applications using Jex;

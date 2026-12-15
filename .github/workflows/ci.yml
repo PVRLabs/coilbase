@@ -48,3 +48,5 @@ jobs:
         run: python3 .github/scripts/hello-config-smoke.py examples/hello-coilbase/target/hello-coilbase.jar
       - run: mvn -B -f verification/metrics/pom.xml verify
       - run: python3 scripts/verify-consumers.py
+      - name: Smoke test the standalone application generator
+        run: bash .github/scripts/init-smoke.sh

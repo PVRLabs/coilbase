@@ -2,6 +2,14 @@
 
 **Spring-like comfort, without the weight.**
 
+## Start a new application
+
+```bash
+curl -fsSL https://pvrlabs.xyz/coilbase/init.sh | bash -s -- my-app
+```
+
+Run the command above and follow the instructions printed by the script to build and start your application.
+
 ## Why CoilBase?
 
 CoilBase is a lightweight foundation for maintainable Java applications with a
