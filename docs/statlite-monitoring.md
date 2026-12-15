@@ -139,7 +139,7 @@ The null second argument in the manual example omits database status.
 
 ### Process CPU usage
 
-**Availability:** Unreleased (0.2.1-SNAPSHOT).
+**Availability:** Since 0.2.1.
 
 With a supported JVM, snapshots include `metrics.process_cpu_usage` in
 logical CPU cores. For example, `1.5` means the process used an average of

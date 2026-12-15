@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.2.1
+
+- StatLite monitoring reports process CPU usage in logical cores when supported by the JVM. The first snapshot omits the metric.
+- Added an application initializer for creating standalone CoilBase projects.
+
 ## 0.2.0
 
 ### Added
