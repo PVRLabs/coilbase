@@ -93,7 +93,7 @@ Configure the public PVR Labs Maven repository as shown in
   <dependency>
     <groupId>xyz.pvrlabs</groupId>
     <artifactId>coilbase-jex</artifactId>
-    <version>0.2.0</version>
+    <version>0.2.1</version>
   </dependency>
   <dependency>
     <groupId>com.zaxxer</groupId>
