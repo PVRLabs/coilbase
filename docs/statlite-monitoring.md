@@ -129,13 +129,24 @@ or asynchronous responses.
 The snapshot contains `schema`, `integration`, application `status`, JVM
 `started_at`, and `metrics`. The latter contains cumulative request, 404, 4xx
 (including 404), and 5xx counts, cumulative request duration in seconds, JVM
-heap used in bytes, and JVM uptime in seconds. Heap is not process RSS. The
-helper does not report process CPU or host metrics. Counters reset with the
-helper instance; create only one for the process lifetime. `started_at` is the
-JVM start, so replacing the helper during a running JVM resets counters without
-changing that identity. Use an authoritative, inexpensive application status
-in place of the example's constant `UP`; it is not proof of dependency health.
+heap used in bytes, and JVM uptime in seconds. Heap is not process RSS.
+Counters reset with the helper instance; create only one for the process
+lifetime. `started_at` is the JVM start, so replacing the helper during a
+running JVM resets counters without changing that identity. Use an authoritative,
+inexpensive application status in place of the example's constant `UP`; it is
+not proof of dependency health.
 The null second argument in the manual example omits database status.
+
+### Process CPU usage
+
+**Availability:** Unreleased (0.2.1-SNAPSHOT).
+
+With a supported JVM, snapshots include `metrics.process_cpu_usage` in
+logical CPU cores. For example, `1.5` means the process used an average of
+one and a half cores between snapshots. CoilBase divides the change in
+JDK process CPU time by the elapsed monotonic time. Sampling happens only
+when taking a snapshot and requires no background thread. The metric is
+omitted on the first snapshot and whenever a valid interval is unavailable.
 
 ## Manual database health checks for Core and other integrations
 
@@ -184,8 +195,9 @@ also exercises the manual Javalin example over HTTP. From the repository root, i
 `mvn -pl coilbase-core -am -DskipTests install`, then run
 `mvn -f verification/metrics/pom.xml test`. The fixture is not a library module.
 
-The optional slow suite also tests collection by StatLite using a temporary
-SQLite database. To run it locally, provide the executable and run
+The optional slow suite checks that StatLite collects application health,
+database health, and process CPU usage using a temporary SQLite database.
+To run it locally, provide the executable and run
 `STATLITE_BIN=/path/to/statlite mvn -Pslow-tests verify`. The regular Maven suite
 does not require StatLite; CI provisions it only for the slow-tests job.
 

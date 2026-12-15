@@ -25,7 +25,7 @@ import static org.junit.jupiter.api.Assertions.*;
 class StatLiteSmokeIT {
     @TempDir Path temp;
 
-    @Test void statLiteCollectsApplicationAndDatabaseHealth() throws Exception {
+    @Test void statLiteCollectsApplicationHealthDatabaseHealthAndProcessCpu() throws Exception {
         String binary = System.getenv("STATLITE_BIN");
         assertNotNull(binary, "Set STATLITE_BIN to the StatLite executable to run slow tests");
         var app = new CoilBaseJexApplication() {
@@ -62,7 +62,11 @@ class StatLiteSmokeIT {
                     .directory(temp.toFile()).redirectErrorStream(true).redirectOutput(log.toFile()).start();
             var mapper = new ObjectMapper();
             var url = URI.create("http://127.0.0.1:" + port + "/api/v1/status?target=coilbase");
+            var metricsRequest = HttpRequest.newBuilder(
+                    URI.create("http://127.0.0.1:" + port + "/api/v1/metrics?target=coilbase"))
+                    .timeout(Duration.ofSeconds(2)).build();
             JsonNode last = null;
+            JsonNode history = null;
             long deadline = System.nanoTime() + Duration.ofSeconds(30).toNanos();
             while (System.nanoTime() < deadline && statlite.isAlive()) {
                 try {
@@ -76,14 +80,23 @@ class StatLiteSmokeIT {
                                 && "UP".equals(last.path("application_health").asText())
                                 && "UP".equals(last.path("dependency_health").asText())
                                 && !last.path("last_successful_poll_at").isNull()
-                                && !last.path("last_successful_poll_at").isMissingNode()) return;
+                                && !last.path("last_successful_poll_at").isMissingNode()) {
+                            var metricsResponse = client.send(metricsRequest, HttpResponse.BodyHandlers.ofString());
+                            if (metricsResponse.statusCode() == 200) {
+                                history = mapper.readTree(metricsResponse.body());
+                                for (var point : history.path("points")) {
+                                    var cpu = point.path("process_cpu_cores");
+                                    if (cpu.isNumber() && Double.isFinite(cpu.asDouble()) && cpu.asDouble() >= 0) return;
+                                }
+                            }
+                        }
                     }
                 } catch (IOException ignored) {
                     // StatLite may not be listening yet.
                 }
                 Thread.sleep(100);
             }
-            fail("StatLite did not collect healthy status; last=" + last + ", log="
+            fail("StatLite did not collect healthy status and process CPU; last=" + last + ", metrics=" + history + ", log="
                     + (Files.exists(log) ? Files.readString(log) : "unavailable"));
         } finally {
             try {
