@@ -26,6 +26,8 @@ class ErrorMappingIT {
             jex.get("/specific", ctx -> { throw new SpecificProblem(); });
             jex.get("/general", ctx -> { throw new Problem(); });
             jex.get("/wrapped", ctx -> { throw new RuntimeException(new SpecificProblem()); });
+            jex.get("/cycle", ctx -> { throw JexErrorsTest.cycle(new IllegalStateException()); });
+            jex.get("/mapped-cycle", ctx -> { throw JexErrorsTest.cycle(new SpecificProblem()); });
             jex.get("/boom", ctx -> { throw new IllegalStateException("secret detail"); });
             jex.post("/echo", ctx -> ctx.json(ctx.bodyAsClass(Input.class)));
         }
@@ -134,6 +136,8 @@ class ErrorMappingIT {
             @Override protected void configureErrorHandling() { mapError(SpecificProblem.class, 404, "missing"); }
         }.start(0);
         assertResponse("/wrapped", 404, "missing");
+        assertResponse("/mapped-cycle", 404, "missing");
+        assertResponse("/cycle", 500, "internal_error");
     }
 
     @Test void jsonParsingMappingsPreserveCustomBadRequestCode() throws Exception {

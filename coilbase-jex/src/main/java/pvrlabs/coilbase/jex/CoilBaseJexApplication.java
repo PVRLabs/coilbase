@@ -8,6 +8,7 @@ import io.avaje.jex.http.NotFoundException;
 import io.avaje.jex.core.json.JacksonJsonService;
 import io.avaje.jex.spi.JsonService;
 import java.util.HashMap;
+import java.util.IdentityHashMap;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Objects;
@@ -256,7 +257,9 @@ public abstract class CoilBaseJexApplication {
 
     private ErrorResponse errorResponse(Exception failure) {
         if (!errorMappings.isEmpty()) {
+            var seen = new IdentityHashMap<Throwable, Boolean>(4);
             for (Throwable cause = failure; cause != null; cause = cause.getCause()) {
+                if (seen.put(cause, Boolean.TRUE) != null) break;
                 for (Class<?> type = cause.getClass(); type != null; type = type.getSuperclass()) {
                     var response = errorMappings.get(type);
                     if (response != null) return response;

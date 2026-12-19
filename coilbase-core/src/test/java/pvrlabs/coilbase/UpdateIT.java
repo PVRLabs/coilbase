@@ -5,16 +5,15 @@ import java.util.concurrent.atomic.AtomicReference;
 import org.jdbi.v3.core.Handle;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
-import org.junit.jupiter.api.TestInfo;
 
 import static org.junit.jupiter.api.Assertions.*;
 
-class UpdateIT {
+class UpdateIT extends H2Test {
     RepositoryContext db;
 
     @BeforeEach
-    void setup(TestInfo test) {
-        db = RepositoryContext.create(RepositoryIT.fresh(test, "main"), Dialects.H2);
+    void setup() {
+        db = RepositoryContext.create(freshJdbi(), Dialects.H2);
         db.useHandle(handle -> handle.execute("CREATE TABLE entries(id INT PRIMARY KEY, amount INT)"));
     }
 

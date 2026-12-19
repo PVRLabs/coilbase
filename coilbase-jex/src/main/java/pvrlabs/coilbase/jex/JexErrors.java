@@ -4,6 +4,7 @@ import com.fasterxml.jackson.core.JsonParseException;
 import com.fasterxml.jackson.databind.exc.MismatchedInputException;
 import io.avaje.jex.Jex;
 import io.avaje.jex.http.ExceptionHandler;
+import java.util.IdentityHashMap;
 import java.util.Objects;
 import java.util.function.IntFunction;
 import java.util.function.ToIntFunction;
@@ -52,7 +53,9 @@ public final class JexErrors {
 
     /** 400 when the cause chain holds a malformed or mismatched JSON failure; otherwise the application's status. */
     public static int statusOf(Throwable failure, ToIntFunction<Throwable> status) {
+        var seen = new IdentityHashMap<Throwable, Boolean>(4);
         for (Throwable cause = failure; cause != null; cause = cause.getCause()) {
+            if (seen.put(cause, Boolean.TRUE) != null) break;
             if (cause instanceof JsonParseException || cause instanceof MismatchedInputException) return 400;
         }
         return status.applyAsInt(failure);

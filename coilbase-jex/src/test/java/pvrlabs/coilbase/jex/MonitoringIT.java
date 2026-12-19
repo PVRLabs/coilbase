@@ -200,6 +200,7 @@ class MonitoringIT {
         int checked = connections.get();
         available.set(false);
         assertEquals("UP", mapper.readTree(get("/statlite/metrics").body()).path("database_status").asText());
+        assertTrue(get("/diagnostics").body().lines().anyMatch("/diagnostics/database-health"::equals));
         assertEquals("cachedStatus=UP", get("/diagnostics/database-health").body());
         assertTrue(get("/diagnostics/all").body().contains("cachedStatus=UP"));
         assertEquals(checked, connections.get());

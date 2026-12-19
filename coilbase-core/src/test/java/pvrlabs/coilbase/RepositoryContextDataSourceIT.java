@@ -1,22 +1,13 @@
 package pvrlabs.coilbase;
 
 import javax.sql.DataSource;
-import org.h2.jdbcx.JdbcDataSource;
 import org.jdbi.v3.core.Jdbi;
 import org.junit.jupiter.api.Test;
-import org.junit.jupiter.api.TestInfo;
 import static org.junit.jupiter.api.Assertions.*;
 
-class RepositoryContextDataSourceIT {
-    private JdbcDataSource dataSource(TestInfo test) {
-        var source = new JdbcDataSource();
-        source.setURL("jdbc:h2:mem:RepositoryContextDataSourceIT_" + test.getTestMethod().orElseThrow().getName()
-                + "_" + System.currentTimeMillis() + ";DB_CLOSE_DELAY=-1");
-        return source;
-    }
-
-    @Test void constructionAndDialectSelection(TestInfo test) {
-        var source = dataSource(test);
+class RepositoryContextDataSourceIT extends H2Test {
+    @Test void constructionAndDialectSelection() {
+        var source = freshDataSource();
         var statement = SqlStatement.of("SELECT 1").h2("SELECT 2");
         assertEquals(1, RepositoryContext.create(source).query(statement, q -> q.mapTo(Integer.class).one()).intValue());
         assertEquals(2, RepositoryContext.create(source, Dialects.H2).query(statement, q -> q.mapTo(Integer.class).one()).intValue());
@@ -24,8 +15,8 @@ class RepositoryContextDataSourceIT {
         assertEquals(2, RepositoryContext.create(Jdbi.create(source), Dialects.H2).query(statement, q -> q.mapTo(Integer.class).one()).intValue());
     }
 
-    @Test void rejectsNullArgumentsAndBlankDialect(TestInfo test) {
-        var source = dataSource(test);
+    @Test void rejectsNullArgumentsAndBlankDialect() {
+        var source = freshDataSource();
         assertThrows(NullPointerException.class, () -> RepositoryContext.create((DataSource) null));
         assertThrows(NullPointerException.class, () -> RepositoryContext.create((DataSource) null, Dialects.H2));
         assertThrows(NullPointerException.class, () -> RepositoryContext.create((DataSource) null, "h2"));
@@ -34,8 +25,8 @@ class RepositoryContextDataSourceIT {
         assertThrows(IllegalArgumentException.class, () -> RepositoryContext.create(source, " "));
     }
 
-    @Test void managedTransactionsJoinAndSeparateContextsRemainIndependent(TestInfo test) {
-        var source = dataSource(test);
+    @Test void managedTransactionsJoinAndSeparateContextsRemainIndependent() {
+        var source = freshDataSource();
         var db = RepositoryContext.create(source);
         var other = RepositoryContext.create(source);
         db.executeScript("CREATE TABLE entries(id INT PRIMARY KEY)");

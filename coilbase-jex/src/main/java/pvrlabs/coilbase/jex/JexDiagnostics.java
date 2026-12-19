@@ -74,12 +74,13 @@ final class JexDiagnostics implements Diagnostics {
                     + Objects.toString(monitoring.cachedDatabaseStatus(), "unavailable"));
         }
         installed = true;
+        var index = new StringBuilder();
+        contributors.keySet().forEach(name -> index.append(PATH).append('/').append(name).append('\n'));
+        String listing = index.append(PATH).append("/all\n").toString();
         jex.get(PATH, ctx -> {
             ctx.attribute(JexMonitoring.MONITORED_REQUEST, Boolean.FALSE);
             ctx.header("Cache-Control", "no-store");
-            var index = new StringBuilder();
-            contributors.keySet().forEach(name -> index.append(PATH).append('/').append(name).append('\n'));
-            ctx.text(index.append(PATH).append("/all\n").toString());
+            ctx.text(listing);
         });
         jex.get(PATH + "/{name}", ctx -> {
             ctx.attribute(JexMonitoring.MONITORED_REQUEST, Boolean.FALSE);

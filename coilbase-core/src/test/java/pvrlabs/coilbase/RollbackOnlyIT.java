@@ -8,12 +8,11 @@ import org.jdbi.v3.core.HandleScope;
 import org.jdbi.v3.core.extension.HandleSupplier;
 import org.jdbi.v3.core.transaction.TransactionIsolationLevel;
 import org.junit.jupiter.api.Test;
-import org.junit.jupiter.api.TestInfo;
 import static org.junit.jupiter.api.Assertions.*;
 
-class RollbackOnlyIT {
-    @Test void concurrentContextsShareOneTransactionHandler(TestInfo test) throws Exception {
-        var jdbi = RepositoryIT.fresh(test, "main");
+class RollbackOnlyIT extends H2Test {
+    @Test void concurrentContextsShareOneTransactionHandler() throws Exception {
+        var jdbi = freshJdbi();
         var originalScope = jdbi.getHandleScope();
         var ready = new CountDownLatch(2);
         var executor = Executors.newFixedThreadPool(2);
@@ -50,8 +49,8 @@ class RollbackOnlyIT {
         }));
     }
 
-    @Test void installationDoesNotRequireTheApplicationOwnedJdbiMonitor(TestInfo test) throws Exception {
-        var jdbi = RepositoryIT.fresh(test, "main");
+    @Test void installationDoesNotRequireTheApplicationOwnedJdbiMonitor() throws Exception {
+        var jdbi = freshJdbi();
         var executor = Executors.newSingleThreadExecutor();
         try {
             synchronized (jdbi) {
@@ -65,8 +64,8 @@ class RollbackOnlyIT {
         }
     }
 
-    @Test void nativeOuterBoundaryRollsBackExplicitMarkerDespiteCaughtInnerFailure(TestInfo test) {
-        var jdbi = RepositoryIT.fresh(test, "main");
+    @Test void nativeOuterBoundaryRollsBackExplicitMarkerDespiteCaughtInnerFailure() {
+        var jdbi = freshJdbi();
         var rows = RepositoryIT.rows(jdbi);
         var second = RepositoryContext.create(jdbi, Dialects.H2);
         assertThrows(RollbackOnlyException.class, () -> jdbi.useTransaction(outer -> {
@@ -84,8 +83,8 @@ class RollbackOnlyIT {
         assertEquals(0, rows.count());
     }
 
-    @Test void sameHandleCanStartCleanTransactionAfterMarkedRollback(TestInfo test) {
-        var jdbi = RepositoryIT.fresh(test, "main");
+    @Test void sameHandleCanStartCleanTransactionAfterMarkedRollback() {
+        var jdbi = freshJdbi();
         var rows = RepositoryIT.rows(jdbi);
         jdbi.useHandle(h -> {
             assertThrows(RollbackOnlyException.class, () -> rows.db.inTransaction(tx -> {
@@ -99,8 +98,8 @@ class RollbackOnlyIT {
         assertEquals(1, rows.count());
     }
 
-    @Test void markerClearsWhenOriginalExceptionEscapes(TestInfo test) {
-        var jdbi = RepositoryIT.fresh(test, "main");
+    @Test void markerClearsWhenOriginalExceptionEscapes() {
+        var jdbi = freshJdbi();
         var rows = RepositoryIT.rows(jdbi);
         jdbi.useHandle(h -> {
             assertThrows(IOException.class, () -> rows.db.useTransaction(tx -> {
@@ -113,16 +112,16 @@ class RollbackOnlyIT {
         assertEquals(1, rows.count());
     }
 
-    @Test void noTransactionFailsWithoutCreatingManagedScope(TestInfo test) {
-        var jdbi = RepositoryIT.fresh(test, "main");
+    @Test void noTransactionFailsWithoutCreatingManagedScope() {
+        var jdbi = freshJdbi();
         var db = RepositoryContext.create(jdbi, Dialects.H2);
         assertThrows(IllegalStateException.class, db::markRollbackOnly);
         assertNull(jdbi.getHandleScope().get());
         db.useHandle(h -> assertThrows(IllegalStateException.class, db::markRollbackOnly));
     }
 
-    @Test void nativeIsolationOverloadHonorsMarker(TestInfo test) {
-        var jdbi = RepositoryIT.fresh(test, "main");
+    @Test void nativeIsolationOverloadHonorsMarker() {
+        var jdbi = freshJdbi();
         var rows = RepositoryIT.rows(jdbi);
         assertThrows(RollbackOnlyException.class, () -> jdbi.inTransaction(TransactionIsolationLevel.SERIALIZABLE, h -> {
             rows.add(1);
@@ -132,9 +131,9 @@ class RollbackOnlyIT {
         assertEquals(0, rows.count());
     }
 
-    @Test void markerDoesNotAffectAnotherThreadOrInstance(TestInfo test) throws Exception {
-        var a = RepositoryIT.rows(RepositoryIT.fresh(test, "first"));
-        var b = RepositoryIT.rows(RepositoryIT.fresh(test, "second"));
+    @Test void markerDoesNotAffectAnotherThreadOrInstance() throws Exception {
+        var a = RepositoryIT.rows(freshJdbi());
+        var b = RepositoryIT.rows(freshJdbi());
         var executor = Executors.newSingleThreadExecutor();
         try {
             assertThrows(RollbackOnlyException.class, () -> a.db.useTransaction(h -> {
@@ -153,15 +152,15 @@ class RollbackOnlyIT {
         assertEquals(1, b.count());
     }
 
-    @Test void lateInstallationAndCustomHandlersAreRejected(TestInfo test) {
-        var jdbi = RepositoryIT.fresh(test, "main");
+    @Test void lateInstallationAndCustomHandlersAreRejected() {
+        var jdbi = freshJdbi();
         jdbi.useHandle(h -> assertThrows(IllegalStateException.class, () -> RepositoryContext.create(jdbi, Dialects.H2)));
         jdbi.setTransactionHandler(new org.jdbi.v3.core.transaction.RollbackOnlyTransactionHandler());
         assertThrows(IllegalArgumentException.class, () -> RepositoryContext.create(jdbi, Dialects.H2));
     }
 
-    @Test void attemptedExplicitCommitCannotBypassMarkerAndRollbackCallbacksRun(TestInfo test) {
-        var jdbi = RepositoryIT.fresh(test, "main");
+    @Test void attemptedExplicitCommitCannotBypassMarkerAndRollbackCallbacksRun() {
+        var jdbi = freshJdbi();
         var rows = RepositoryIT.rows(jdbi);
         var committed = new java.util.concurrent.atomic.AtomicBoolean();
         var rolledBack = new java.util.concurrent.atomic.AtomicBoolean();

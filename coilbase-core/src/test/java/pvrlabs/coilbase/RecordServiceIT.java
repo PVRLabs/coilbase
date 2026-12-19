@@ -1,27 +1,21 @@
 package pvrlabs.coilbase;
 
-import org.h2.jdbcx.JdbcDataSource;
 import org.jdbi.v3.core.statement.UnableToExecuteStatementException;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
-import org.junit.jupiter.api.TestInfo;
 import pvrlabs.coilbase.example.records.AuditRepository;
 import pvrlabs.coilbase.example.records.RecordRepository;
 import pvrlabs.coilbase.example.records.RecordService;
 
 import static org.junit.jupiter.api.Assertions.*;
 
-class RecordServiceIT {
+class RecordServiceIT extends H2Test {
     RepositoryContext db;
     RecordService service;
 
     @BeforeEach
-    void setup(TestInfo test) {
-        // Unique name isolates every test; keep the database across managed handle closures.
-        var source = new JdbcDataSource();
-        source.setURL("jdbc:h2:mem:RecordServiceIT_" + test.getTestMethod().orElseThrow().getName()
-                + "_" + System.currentTimeMillis() + ";DB_CLOSE_DELAY=-1");
-        db = RepositoryContext.create(source, Dialects.H2);
+    void setup() {
+        db = RepositoryContext.create(freshDataSource(), Dialects.H2);
         // Test-owned DDL and fixture data, not production initialization.
         db.useHandle(handle -> {
             handle.execute("CREATE TABLE records(id BIGINT PRIMARY KEY, status VARCHAR(32) NOT NULL)");

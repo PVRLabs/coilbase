@@ -75,6 +75,7 @@ class DiagnosticsIT {
         assertThrows(IllegalStateException.class, () -> diagnostics.register("late", () -> ""));
         assertThrows(IllegalStateException.class, () -> app.enableDiagnostics(ENABLED));
         get("/statlite/metrics", 404);
+        String index = get("/diagnostics", 200);
         assertEquals("""
                 /diagnostics/application
                 /diagnostics/broken
@@ -82,7 +83,8 @@ class DiagnosticsIT {
                 /diagnostics/jvm
                 /diagnostics/memory
                 /diagnostics/all
-                """, get("/diagnostics", 200));
+                """, index);
+        assertEquals(index, get("/diagnostics", 200));
         get("/diagnostics/ignored", 404);
         assertEquals("unavailable", get("/diagnostics/broken", 200));
         assertEquals(0, calls.get());

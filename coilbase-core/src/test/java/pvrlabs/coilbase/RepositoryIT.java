@@ -1,24 +1,16 @@
 package pvrlabs.coilbase;
 
 import java.io.IOException;
+import java.util.List;
 import java.util.concurrent.Executors;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicReference;
-import org.h2.jdbcx.JdbcDataSource;
 import org.jdbi.v3.core.Handle;
 import org.jdbi.v3.core.Jdbi;
 import org.junit.jupiter.api.Test;
-import org.junit.jupiter.api.TestInfo;
 import static org.junit.jupiter.api.Assertions.*;
 
-class RepositoryIT {
-    static Jdbi fresh(TestInfo test, String suffix) {
-        var source = new JdbcDataSource();
-        source.setURL("jdbc:h2:mem:" + test.getTestClass().orElseThrow().getSimpleName()
-                + "_" + test.getTestMethod().orElseThrow().getName() + "_"
-                + System.currentTimeMillis() + "_" + suffix + ";DB_CLOSE_DELAY=-1");
-        return Jdbi.create(source);
-    }
+class RepositoryIT extends H2Test {
     static final class Rows {
         final RepositoryContext db;
         Rows(RepositoryContext db) { this.db = db; }
@@ -29,6 +21,25 @@ class RepositoryIT {
     static Rows rows(Jdbi jdbi) {
         jdbi.useHandle(h -> h.execute("CREATE TABLE entries(id INT PRIMARY KEY)"));
         return new Rows(RepositoryContext.create(jdbi, Dialects.H2));
+    }
+
+    @Test void databasesAreIsolatedAndDropTheirSchemasOnCleanup() {
+        var first = freshDataSource();
+        var second = freshDataSource();
+        assertNotEquals(first.getURL(), second.getURL());
+        var databases = List.of(Jdbi.create(first), Jdbi.create(second));
+        String count = "SELECT COUNT(*) FROM INFORMATION_SCHEMA.TABLES "
+                + "WHERE TABLE_SCHEMA = 'PUBLIC' AND TABLE_NAME = 'ENTRIES'";
+        for (var database : databases) {
+            database.useHandle(h -> h.execute("CREATE TABLE entries(id INT PRIMARY KEY)"));
+            database.useHandle(h -> assertEquals(1, h.createQuery(count).mapTo(Integer.class).one()));
+        }
+
+        closeDatabases();
+
+        for (var database : databases) {
+            database.useHandle(h -> assertEquals(0, h.createQuery(count).mapTo(Integer.class).one()));
+        }
     }
 
     @Test void statementSelectionIsImmutableAndExtensible() {
@@ -48,8 +59,8 @@ class RepositoryIT {
         assertThrows(IllegalArgumentException.class, () -> both.h2(""));
     }
 
-    @Test void contextWithoutDialectUsesDefaultAndConfiguredDialectFallsBack(TestInfo test) {
-        var jdbi = fresh(test, "main");
+    @Test void contextWithoutDialectUsesDefaultAndConfiguredDialectFallsBack() {
+        var jdbi = freshJdbi();
         var statement = SqlStatement.of("SELECT 1").h2("SELECT 2");
         var noDialect = RepositoryContext.create(jdbi);
         assertEquals("SELECT 1", noDialect.sql(statement));
@@ -58,8 +69,8 @@ class RepositoryIT {
         assertEquals("SELECT 1", RepositoryContext.create(jdbi, Dialects.POSTGRES).sql(statement));
     }
 
-    @Test void enumAndStringDialectsShareOverridesAndFallback(TestInfo test) {
-        var jdbi = fresh(test, "main");
+    @Test void enumAndStringDialectsShareOverridesAndFallback() {
+        var jdbi = freshJdbi();
         for (var dialect : Dialects.values()) {
             var original = SqlStatement.of("default");
             var statement = original.override(dialect, "selected");
@@ -89,10 +100,10 @@ class RepositoryIT {
         assertEquals("convenience", statement.override(Dialects.POSTGRES, "enum").postgres("convenience").sql(Dialects.POSTGRES));
     }
 
-    @Test void sameNamedParametersExecuteAcrossOverrides(TestInfo test) {
+    @Test void sameNamedParametersExecuteAcrossOverrides() {
         var statement = SqlStatement.of("SELECT :id + 0").override(Dialects.H2, "SELECT CAST(:id AS INTEGER)")
                 .override(Dialects.POSTGRES, "SELECT :id::integer");
-        var jdbi = fresh(test, "main");
+        var jdbi = freshJdbi();
         // H2 accepts this PostgreSQL cast; this is binding validation, not PostgreSQL validation.
         for (var dialect : new String[]{"unknown", "h2", "postgres"}) {
             var db = RepositoryContext.create(jdbi, dialect);
@@ -100,8 +111,8 @@ class RepositoryIT {
         }
     }
 
-    @Test void outsideTransactionCommitsAndClosesResources(TestInfo test) {
-        var rows = rows(fresh(test, "main"));
+    @Test void outsideTransactionCommitsAndClosesResources() {
+        var rows = rows(freshJdbi());
         rows.add(1);
         assertEquals(1, rows.count());
         var handle = rows.handle();
@@ -120,8 +131,8 @@ class RepositoryIT {
         assertEquals(2, rows.count());
     }
 
-    @Test void nativeOuterTransactionAndNestedRepositoriesShareConnection(TestInfo test) {
-        var jdbi = fresh(test, "main");
+    @Test void nativeOuterTransactionAndNestedRepositoriesShareConnection() {
+        var jdbi = freshJdbi();
         var first = rows(jdbi);
         var second = new Rows(RepositoryContext.create(jdbi, Dialects.H2));
         jdbi.useTransaction(outer -> {
@@ -138,8 +149,8 @@ class RepositoryIT {
         assertEquals(2, first.count());
     }
 
-    @Test void queryHelperSelectsSqlAndParticipatesWithoutClosingOuterHandle(TestInfo test) {
-        var jdbi = fresh(test, "main");
+    @Test void queryHelperSelectsSqlAndParticipatesWithoutClosingOuterHandle() {
+        var jdbi = freshJdbi();
         var rows = rows(jdbi);
         var find = SqlStatement.of("SELECT 99").h2("SELECT id FROM entries WHERE id=:id");
         AtomicReference<java.sql.Statement> statement = new AtomicReference<>();
@@ -163,8 +174,8 @@ class RepositoryIT {
         assertEquals(1, rows.db.query("SELECT 1", q -> q.mapTo(Integer.class).one()).intValue());
     }
 
-    @Test void escapingCheckedExceptionRollsBackAndCloses(TestInfo test) {
-        var rows = rows(fresh(test, "main"));
+    @Test void escapingCheckedExceptionRollsBackAndCloses() {
+        var rows = rows(freshJdbi());
         AtomicReference<Handle> seen = new AtomicReference<>();
         assertThrows(IOException.class, () -> rows.db.useTransaction(h -> {
             seen.set(h);
@@ -177,8 +188,8 @@ class RepositoryIT {
         assertEquals(1, rows.count());
     }
 
-    @Test void caughtInnerApplicationExceptionDoesNotMarkRollbackOnly(TestInfo test) {
-        var rows = rows(fresh(test, "main"));
+    @Test void caughtInnerApplicationExceptionDoesNotMarkRollbackOnly() {
+        var rows = rows(freshJdbi());
         rows.db.useTransaction(h -> {
             rows.add(1);
             assertThrows(IllegalStateException.class, () -> rows.db.useTransaction(inner -> {
@@ -189,8 +200,8 @@ class RepositoryIT {
         assertEquals(3, rows.count());
     }
 
-    @Test void anotherThreadCommitsIndependentlyOfOuterRollback(TestInfo test) throws Exception {
-        var rows = rows(fresh(test, "main"));
+    @Test void anotherThreadCommitsIndependentlyOfOuterRollback() throws Exception {
+        var rows = rows(freshJdbi());
         var executor = Executors.newSingleThreadExecutor();
         try {
             assertThrows(IllegalStateException.class, () -> rows.db.useTransaction(outer -> {
@@ -208,10 +219,8 @@ class RepositoryIT {
         }
     }
 
-    @Test void distinctJdbiInstancesEvenOnSameDatabaseDoNotShareTransactions(TestInfo test) {
-        var source = new JdbcDataSource();
-        source.setURL("jdbc:h2:mem:RepositoryIT_" + test.getTestMethod().orElseThrow().getName()
-                + "_" + System.currentTimeMillis() + ";DB_CLOSE_DELAY=-1");
+    @Test void distinctJdbiInstancesEvenOnSameDatabaseDoNotShareTransactions() {
+        var source = freshDataSource();
         var a = rows(Jdbi.create(source));
         var b = new Rows(RepositoryContext.create(Jdbi.create(source), Dialects.H2));
         assertThrows(IllegalStateException.class, () -> a.db.useTransaction(outer -> {
@@ -223,9 +232,9 @@ class RepositoryIT {
         assertEquals(1, a.count());
     }
 
-    @Test void separateDatabasesStayIndependent(TestInfo test) {
-        var a = rows(fresh(test, "first"));
-        var b = rows(fresh(test, "second"));
+    @Test void separateDatabasesStayIndependent() {
+        var a = rows(freshJdbi());
+        var b = rows(freshJdbi());
         assertThrows(IllegalStateException.class, () -> a.db.useTransaction(outer -> {
             a.add(1);
             b.db.useTransaction(inner -> { assertNotSame(outer, inner); b.add(2); });
@@ -235,8 +244,8 @@ class RepositoryIT {
         assertEquals(1, b.count());
     }
 
-    @Test void manuallyOpenedHandleDoesNotEstablishManagedScope(TestInfo test) {
-        var jdbi = fresh(test, "main");
+    @Test void manuallyOpenedHandleDoesNotEstablishManagedScope() {
+        var jdbi = freshJdbi();
         var rows = rows(jdbi);
         try (var manual = jdbi.open()) {
             manual.useTransaction(h -> {
