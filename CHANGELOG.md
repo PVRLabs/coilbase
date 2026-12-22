@@ -1,10 +1,10 @@
 # Changelog
 
-## Unreleased (0.4.0-SNAPSHOT)
+## 0.4.0
 
 ### Breaking change to Jex diagnostics
 
-**Availability:** Unreleased (0.4.0-SNAPSHOT).
+**Availability:** Since 0.4.0.
 
 Replace `var diagnostics = enableDiagnostics(config)` and
 `diagnostics.register("jobs", worker::snapshot)` with application-owned

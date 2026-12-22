@@ -15,11 +15,11 @@ application's access controls. Suppliers can expose sensitive application state.
 
 ## Enable diagnostics
 
-**Availability:** Unreleased (0.4.0-SNAPSHOT).
+**Availability:** Since 0.4.0.
 
 The experimental `Diagnostics` and `DiagnosticRegistry` types live in
 `pvrlabs.coilbase.diagnostics` in the `coilbase-jex` module.
-Use the local snapshot for this API. For 0.3.0 see the
+This API requires 0.4.0 or later. For 0.3.0 see the
 [released guide](https://github.com/PVRLabs/coilbase/blob/0.3.0/docs/runtime-diagnostics.md).
 
 Call `app.enableDiagnostics()` once before startup for all defaults.
@@ -51,7 +51,7 @@ distinguish pending work from failures and confirm progress across two reads.
 
 ## Register a contributor
 
-**Availability:** Unreleased (0.4.0-SNAPSHOT).
+**Availability:** Since 0.4.0.
 
 Each application owns a registry. Job Service calls
 `diagnosticRegistry().register("jobs", worker::snapshot)` in `registerRoutes`.

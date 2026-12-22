@@ -1,10 +1,6 @@
 # CoilBase 0.4.0
 
-**Availability:** Unreleased (0.4.0-SNAPSHOT).
-
 ## Breaking change to experimental diagnostics
-
-**Availability:** Unreleased (0.4.0-SNAPSHOT).
 
 The `coilbase-jex` module now exposes two experimental types in
 `pvrlabs.coilbase.diagnostics`. Use `Diagnostics` for settings and call

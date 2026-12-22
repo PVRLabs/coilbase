@@ -9,9 +9,9 @@ database. No external service is required.
 
 ## Run a batch
 
-**Availability:** Unreleased (0.4.0-SNAPSHOT).
+**Availability:** Since 0.4.0.
 
-From the repository root with JDK 21+ and Maven, build the local snapshot
+From the repository root with JDK 21+ and Maven, build the local libraries
 and the standalone example. Keep the JAR beside its generated `lib/` directory.
 
 ```sh
@@ -119,7 +119,7 @@ and six intervals. Restart to repeat any scenario.
 | `jobs.paused` | `JOBS_PAUSED` | false, true waits for POST /worker/resume |
 | `jobs.invalid` | `JOBS_INVALID` | 0 for normal input, 1–6 selects one invalid invoice |
 | `jobs.intervalMillis` | `JOBS_INTERVAL_MILLIS` | 2000, from 1 to 60000 ms before each job |
-| `jobs.diagnostics` | `JOBS_DIAGNOSTICS` | **Availability:** Unreleased (0.4.0-SNAPSHOT). Defaults to false, see [diagnostic settings](../../docs/runtime-diagnostics.md) |
+| `jobs.diagnostics` | `JOBS_DIAGNOSTICS` | **Availability:** Since 0.4.0. Defaults to false, see [diagnostic settings](../../docs/runtime-diagnostics.md) |
 
 [JobApplication](src/main/java/pvrlabs/coilbase/example/jobs/JobApplication.java)
 validates settings, enables monitoring and registers the lazy `jobs` contributor.
