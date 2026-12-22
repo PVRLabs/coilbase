@@ -129,3 +129,19 @@ one Jdbi transaction. The worker publishes immutable counts after commit.
 Diagnostic requests borrow no connections. This design assumes one consumer
 and a fixed batch. On shutdown the application releases any wait and joins
 the worker before CoilBase closes the pool.
+
+## Check connection pressure
+
+**Availability:** Unreleased (0.2.2-SNAPSHOT).
+
+With the service paused and the authenticated helper above, run
+`jobs_api diagnostics/database-pool`. A healthy database can still have jobs
+waiting for connections. Look for repeated positive `waiting` readings with
+no idle connections. Compare with `jobs_api diagnostics/database-health`.
+See [pool statuses](../../docs/runtime-diagnostics.md#primary-database-pool).
+
+In one local Temurin 25 run with HikariCP 7.1.0 and two idle connections,
+50 sequential authenticated loopback reads per endpoint after 10 warmups
+each took a median 0.51 ms for pool statistics and 0.60 ms for cached health
+on a reused HTTP connection. These timings include HTTP overhead and say
+little about larger pools or concurrent traffic.

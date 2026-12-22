@@ -32,3 +32,18 @@ jobs:
         run: mvn -B -f examples/hello-coilbase/pom.xml -Pnative -DskipTests native:compile
       - name: Run native smoke checks and record measurements
         run: python3 .github/scripts/native-smoke.py --measure examples/hello-coilbase/target/hello-coilbase
+
+  pool-consumer:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - uses: graalvm/setup-graalvm@v1
+        with:
+          java-version: '25.0.2'
+          distribution: graalvm-community
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+          cache: maven
+      - run: mvn -B -DskipTests install
+      - name: Verify pool consumers and capture Native Image snapshots
+        run: python3 verification/pool/snapshots.py native

@@ -44,3 +44,38 @@ received `jackson-datatype-jsr310:2.21.5` transitively and returned the expected
 ISO-8601 strings for all three Java time types. Core's runtime tree remained Jdbi,
 SLF4J API and GeAnTyRef only. Producer class files retained Java 17 (Core) and
 Java 21 (Jex) bytecode targets. No remote artifacts were published.
+
+## Optional pool isolation and footprint
+
+After installing the local snapshot with `mvn install`, run from the repository root:
+
+```sh
+bash verification/pool/smoke.sh 5.1.0
+python3 verification/pool/snapshots.py
+# On GraalVM with native-image installed
+python3 verification/pool/snapshots.py native
+```
+
+Set `MVN=mvn-lite` to use the compact wrapper. The minimum version gets a JVM
+compatibility run. Each snapshot command first runs the relevant functional
+checks for each classpath, then launches a fresh server per scenario on the
+same machine. The absent build excludes HikariCP. The 7.1.0 build serves both
+the plain H2 and pooled H2 cases. Native builds collect tracing metadata in a
+separate JVM and reuse each smoke executable for measurement. Executable sizes
+include the smoke fixture and its test paths.
+
+The JVM isolation check uses HotSpot class initialization logging in a separate
+process with disabled, excluded and plain JDBC cases. It checks CoilBase and
+Hikari class names only. A bytecode check guards against direct use of common
+thread, scheduling and JDBC APIs in the two adapters. It cannot detect work
+delegated through arbitrary helpers. Runtime checks count wrapper probes and
+borrows, including under contention. The standalone consumer trees independently
+verify that HikariCP stays off the transitive runtime classpath.
+
+The driver measures launch to readiness (including one held H2 connection),
+waits two seconds, then issues 50 sequential pool reads over loopback. Only
+the server PID is sampled. Linux uses /proc status including VmHWM through
+the final request. macOS uses ps and omits peak RSS. CI records each run in
+the Actions step summary. Compare within a job, allowing for runtime warmup,
+filesystem caching and runner noise. The active case includes the pool's own
+costs. No measurement thresholds apply.

@@ -139,7 +139,7 @@ public abstract class CoilBaseJexApplication {
             installDefaultErrorHandling(jex);
             configureErrorHandling(jex);
             registerRoutes(jex);
-            if (diagnostics != null) diagnostics.install(jex, dataSource != null ? monitoring : null);
+            if (diagnostics != null) diagnostics.install(jex, dataSource, monitoring);
             if (staticResourcesEnabled) JexStaticResources.install(jex);
             if (monitoring != null) monitoring.instrumentUnmatchedRequests(jex);
 

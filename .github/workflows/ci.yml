@@ -50,3 +50,7 @@ jobs:
       - run: python3 scripts/verify-consumers.py
       - name: Smoke test the standalone application generator
         run: bash .github/scripts/init-smoke.sh
+      - name: Check minimum HikariCP version
+        run: bash verification/pool/smoke.sh 5.1.0
+      - name: Verify pool isolation and capture JVM snapshots
+        run: python3 verification/pool/snapshots.py

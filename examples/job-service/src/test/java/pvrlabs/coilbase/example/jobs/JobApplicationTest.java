@@ -36,11 +36,14 @@ class JobApplicationTest {
         var server = application(true, 2).launch(0);
         base = "http://127.0.0.1:" + server.port();
         try {
-            for (String path : new String[]{"/diagnostics", "/diagnostics/all", "/diagnostics/jobs",
+            for (String path : new String[]{"/diagnostics", "/diagnostics/all", "/diagnostics/jobs", "/diagnostics/database-pool",
                     "/worker/resume", "/statlite/metrics"}) {
                 assertEquals(403, request(path, false).statusCode(), path);
             }
             assertEquals(200, request("/statlite/metrics", true).statusCode());
+            assertTrue(request("/diagnostics", true).body().contains("/diagnostics/database-pool\n"));
+            assertTrue(request("/diagnostics/database-pool", true).body().startsWith("provider=HikariCP\nstatus=running\n"));
+            assertTrue(request("/diagnostics/all", true).body().contains("== database-pool ==\nprovider=HikariCP\nstatus=running"));
             assertTrue(request("/diagnostics", true).body().contains("/diagnostics/jobs\n"));
             assertEquals("worker=paused\npending=6\ncompleted=0\nfailed=0\nlastFailure=none", snapshot());
             assertEquals(204, request("/worker/resume", true).statusCode());

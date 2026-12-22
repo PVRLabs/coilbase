@@ -11,6 +11,7 @@ import java.util.Objects;
 import java.util.Set;
 import java.util.TreeMap;
 import java.util.function.Supplier;
+import javax.sql.DataSource;
 import pvrlabs.coilbase.ConfigProperties;
 
 final class JexDiagnostics implements Diagnostics {
@@ -55,7 +56,7 @@ final class JexDiagnostics implements Diagnostics {
     public void register(String name, Supplier<String> supplier) {
         if (installed) throw new IllegalStateException("Diagnostics already installed");
         switch (validName(name)) {
-            case "application", "jvm", "memory", "threads", "database-health" ->
+            case "application", "jvm", "memory", "threads", "database-health", "database-pool" ->
                     throw new IllegalArgumentException("Reserved diagnostics name: " + name);
             default -> add(name, supplier);
         }
@@ -68,8 +69,11 @@ final class JexDiagnostics implements Diagnostics {
         }
     }
 
-    void install(Jex jex, JexMonitoring monitoring) {
-        if (monitoring != null) {
+    void install(Jex jex, DataSource source, JexMonitoring monitoring) {
+        if (source != null && !excluded.contains("database-pool")) {
+            add("database-pool", PoolDiagnostics.detect(source));
+        }
+        if (source != null && monitoring != null) {
             add("database-health", () -> "cachedStatus="
                     + Objects.toString(monitoring.cachedDatabaseStatus(), "unavailable"));
         }

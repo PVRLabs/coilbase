@@ -12,6 +12,12 @@
   </properties>
   <dependencies>
     <dependency>
+      <groupId>com.zaxxer</groupId>
+      <artifactId>HikariCP</artifactId>
+      <version>5.1.0</version>
+      <optional>true</optional>
+    </dependency>
+    <dependency>
       <groupId>xyz.pvrlabs</groupId>
       <artifactId>coilbase-core</artifactId>
       <version>${project.version}</version>

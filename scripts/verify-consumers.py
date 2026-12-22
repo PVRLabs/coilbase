@@ -55,6 +55,7 @@ for module in ("core", "jex"):
     parent = cache / "xyz/pvrlabs/coilbase-parent" / version
     assert any(parent.glob("coilbase-parent-*.pom")), "Library parent was not resolved"
     tree = (consumer / "target/runtime-dependencies.txt").read_text()
+    assert "com.zaxxer:HikariCP:" not in tree, tree
     if module == "core":
         assert "com.fasterxml.jackson" not in tree and "io.avaje" not in tree, tree
     else:

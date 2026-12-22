@@ -81,3 +81,42 @@ invokes diagnostic suppliers.
 After 40 requests, diagnostics added about **2 MB** of resident memory on the
 JVM (baseline **82 MiB**) and **216 KiB** in Native Image (baseline **15 MiB**).
 [Footprint report and methodology](https://github.com/PVRLabs/experiments/tree/main/java/coilbase/runtime-diagnostics/footprint)
+
+## Primary database pool
+
+**Availability:** Unreleased (0.2.2-SNAPSHOT).
+
+With a primary datasource, Jex registers `GET /diagnostics/database-pool`
+independently of monitoring. Protect the index, named routes and aggregate
+with the same application filter. Add `database-pool` to
+`coilbase.diagnostics.exclude` to skip detection and omit it from all three.
+Without a primary datasource the named route also returns 404.
+
+Jex checks once at startup for HikariCP directly or through JDBC
+`isWrapperFor` and `unwrap`. Applications supply their own pool dependency.
+The minimum supported HikariCP version is 5.1.0 on Jex's Java 21+ baseline.
+The JVM consumer checks cover 5.1.0 and 7.1.0 only.
+
+Registered contributors return HTTP 200. Identified pools include
+`provider=HikariCP`. Interpret `status` as follows.
+
+| Status | Meaning |
+| --- | --- |
+| `running` | Readable pool statistics. Check `waiting` alongside `active`, `idle`, `total` and `max` for contention. |
+| `uninitialized` | The pool has no statistics bean yet. Reading diagnostics leaves lazy startup intact. |
+| `closed` | The datasource has been closed. |
+| `unsupported` | No compatible pool was found, including failed JDBC unwraps or incompatible class loaders. |
+| `unavailable` | Detection or sampling failed. A linkage failure logs one warning and disables collection for this application instance. |
+
+Only running pools report gauges. Each getter observes a different instant,
+so active and idle counts need not add up to total. Counting connections can
+take longer with larger pools. Named and aggregate reads use the public pool
+API without JMX registration, SQL, connection acquisition or background polling.
+The index does no sampling. Cached database health remains independent.
+
+For Native Image, the [consumer smoke script](../verification/pool/smoke.sh)
+runs each configuration under the GraalVM 25.0.2 tracing agent before compiling
+with its generated metadata. Neither tested HikariCP jar contains embedded
+`META-INF/native-image` metadata. The minimum required metadata and native
+results remain unverified locally. Exercise your own datasource, wrappers and
+driver with the agent before building.
