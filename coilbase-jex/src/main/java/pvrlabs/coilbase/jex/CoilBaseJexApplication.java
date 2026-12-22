@@ -79,7 +79,13 @@ public abstract class CoilBaseJexApplication {
      * Experimental. Call before startup. Defaults to an inert registration unless
      * {@code coilbase.diagnostics.enabled} is true. Secure /diagnostics and its
      * subpaths in the host before exposing them to untrusted clients.
+     *
+     * @deprecated This configuration-based activation API will be removed in a future
+     *     release and replaced by a parameterless {@code enableDiagnostics()} method
+     *     returning an object with explicit, typed diagnostics settings. See
+     *     <a href="https://github.com/PVRLabs/coilbase/issues/9">issue #9</a>.
      */
+    @Deprecated(since = "0.3.1", forRemoval = true)
     public final Diagnostics enableDiagnostics(ConfigProperties config) {
         requireNotStarted();
         if (diagnostics != null) throw new IllegalStateException("Diagnostics already enabled");

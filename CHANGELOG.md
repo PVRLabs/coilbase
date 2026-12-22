@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased (0.3.1-SNAPSHOT)
+
+### Deprecated
+
+- The configuration-based diagnostics activation and custom registration methods are deprecated for removal in a future release, when typed diagnostics settings and an independent registry are planned ([#9](https://github.com/PVRLabs/coilbase/issues/9)).
+
 ## 0.3.0
 
 ### Added
