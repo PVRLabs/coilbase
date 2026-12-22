@@ -1,7 +1,7 @@
 # Releasing CoilBase artifacts
 
 Use the same version across the parent, Core, Jex, examples and verification
-fixtures. The development branch uses `0.2.2-SNAPSHOT`. For a release,
+fixtures. The development branch uses `0.3.1-SNAPSHOT`. For a release,
 remove the snapshot suffix and use the release version for the Git tag.
 After release, advance the development branch to the next snapshot.
 Preview tags also match the Maven version, for example `0.1.0-preview2`.
@@ -12,7 +12,7 @@ development branch version.
 
 ## Feature availability
 
-Place `**Availability:** Unreleased (0.2.2-SNAPSHOT).` directly below the feature
+Place `**Availability:** Unreleased (0.3.1-SNAPSHOT).` directly below the feature
 heading or in its status cell. Use the current development version. In a
 guide covering multiple versions, mark only the affected section. A recipe
 that works with released artifacts needs no unreleased marker.
@@ -185,3 +185,10 @@ hosting directory and publication state.
 - Publication audit `dc71b5b` and hosted Maven files `f503900`.
 - All seven public artifacts and SHA-256 checksum files matched the release assets.
 - Fresh-cache Core (Java 17) and Jex (Java 21) consumer verification passed against the public repository. The initializer smoke test passed against the published release.
+
+## 0.3.0 publication record
+
+- [GitHub release](https://github.com/PVRLabs/coilbase/releases/tag/0.3.0) and [merged Maven submission](https://github.com/PVRLabs/maven-repo/pull/10).
+- Release source `f109298b23a9780bfe6a27b542d2af7566807663` passed [CI](https://github.com/PVRLabs/coilbase/actions/runs/50960955842) and [Native Image smoke](https://github.com/PVRLabs/coilbase/actions/runs/50960955808).
+- Publication audit `2775384` and hosted Maven files `431ff5e`.
+- Seven public artifacts and SHA-256 files matched the release assets. Fresh-cache Java 17 Core and Java 21 Jex consumer tests passed with strict checksums. HikariCP was absent from the Jex runtime dependency tree.
