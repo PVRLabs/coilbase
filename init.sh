@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-readonly COILBASE_VERSION=0.3.0
+readonly COILBASE_VERSION=0.4.0
 
 usage() {
     cat <<'EOF'

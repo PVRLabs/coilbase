@@ -1,7 +1,7 @@
 # Releasing CoilBase artifacts
 
 Use the same version across the parent, Core, Jex, examples and verification
-fixtures. The development branch uses `0.4.0-SNAPSHOT`. For a release,
+fixtures. The development branch uses `0.4.1-SNAPSHOT`. For a release,
 remove the snapshot suffix and use the release version for the Git tag.
 After release, advance the development branch to the next snapshot.
 Preview tags also match the Maven version, for example `0.1.0-preview2`.
@@ -12,7 +12,7 @@ development branch version.
 
 ## Feature availability
 
-Place `**Availability:** Unreleased (0.4.0-SNAPSHOT).` directly below the feature
+Place `**Availability:** Unreleased (0.4.1-SNAPSHOT).` directly below the feature
 heading or in its status cell. Use the current development version. In a
 guide covering multiple versions, mark only the affected section. A recipe
 that works with released artifacts needs no unreleased marker.
@@ -192,3 +192,11 @@ hosting directory and publication state.
 - Release source `f109298b23a9780bfe6a27b542d2af7566807663` passed [CI](https://github.com/PVRLabs/coilbase/actions/runs/50960955842) and [Native Image smoke](https://github.com/PVRLabs/coilbase/actions/runs/50960955808).
 - Publication audit `2775384` and hosted Maven files `431ff5e`.
 - Seven public artifacts and SHA-256 files matched the release assets. Fresh-cache Java 17 Core and Java 21 Jex consumer tests passed with strict checksums. HikariCP was absent from the Jex runtime dependency tree.
+
+## 0.4.0 publication record
+
+- [GitHub release](https://github.com/PVRLabs/coilbase/releases/tag/0.4.0) and [merged Maven submission](https://github.com/PVRLabs/maven-repo/pull/11).
+- Release source `8a55581733863ff529f68607ddfe21fcf4c77384` passed [CI](https://github.com/PVRLabs/coilbase/actions/runs/51121143205) and [Native Image smoke](https://github.com/PVRLabs/coilbase/actions/runs/51121143286).
+- Core passed 58 tests on Temurin 17.0.15. Temurin 21.0.10 and 25.0.4.1 each passed 118 tests across Core and Jex. On Java 21, both examples passed seven tests each, the metrics fixture passed two, and packaged Hello, StatLite and staged consumer checks passed.
+- Publication audit `a0b1998` and hosted Maven files `5e3167c` passed [Pages deployment](https://github.com/PVRLabs/pvrlabs.github.io/actions/runs/51122880548). All seven public artifacts and SHA-256 files matched the tested Java 21 build.
+- Fresh-cache Maven consumers passed with strict checksums on Java 17 (Core) and Java 21 (Jex). Gradle 9.2.0 resolved both libraries with an isolated cache. HikariCP remained optional. The initializer smoke test built and served the generated application using 0.4.0.

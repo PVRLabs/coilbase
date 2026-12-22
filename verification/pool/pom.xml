@@ -12,7 +12,7 @@
     <dependency>
       <groupId>xyz.pvrlabs</groupId>
       <artifactId>coilbase-jex</artifactId>
-      <version>0.4.0</version>
+      <version>0.4.1-SNAPSHOT</version>
     </dependency>
     <dependency>
       <groupId>com.h2database</groupId>
