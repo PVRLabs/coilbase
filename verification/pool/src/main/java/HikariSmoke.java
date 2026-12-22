@@ -15,14 +15,14 @@ public class HikariSmoke {
     private static void isolation() throws Exception {
         var probes = new AtomicInteger();
         var wrapped = wrapper(null, probes);
-        try (var app = new Smoke(wrapped, false, "")) {
+        try (var app = new Smoke(wrapped, false, true)) {
             app.read("/database-pool", 404);
         }
-        try (var app = new Smoke(wrapped, true, "database-pool")) {
+        try (var app = new Smoke(wrapped, true, false)) {
             app.expect(null);
         }
         Smoke.check(probes.get() == 0, "unexpected detection");
-        try (var app = new Smoke(Smoke.database(), true, "")) {
+        try (var app = new Smoke(Smoke.database(), true, true)) {
             app.expect("status=unsupported");
         }
     }
@@ -56,7 +56,7 @@ public class HikariSmoke {
                 return super.getConnection();
             }
         };
-        try (pool; var app = new Smoke(pool, true, "")) {
+        try (pool; var app = new Smoke(pool, true, true)) {
             pool.setDataSource(Smoke.database());
             pool.setMaximumPoolSize(1);
             app.expect(PROVIDER + "uninitialized");
@@ -89,7 +89,7 @@ public class HikariSmoke {
     }
 
     private static void failuresAndWrappers() throws Exception {
-        try (var pool = new HikariDataSource(); var app = new Smoke(pool, true, "")) {
+        try (var pool = new HikariDataSource(); var app = new Smoke(pool, true, true)) {
             pool.setJdbcUrl("jdbc:h2:mem:missing;IFEXISTS=TRUE");
             pool.setInitializationFailTimeout(1);
             try (var unexpected = pool.getConnection()) {
@@ -103,13 +103,13 @@ public class HikariSmoke {
         var probes = new AtomicInteger();
         try (var pool = new HikariDataSource()) {
             var wrapped = wrapper(pool, probes);
-            try (var app = new Smoke(wrapped, true, "")) {
+            try (var app = new Smoke(wrapped, true, true)) {
                 app.expect(PROVIDER + "uninitialized");
                 Smoke.check(probes.get() == 1, "repeated detection");
             }
         }
         for (Object value : new Object[]{null, "wrong type", new SQLException("secret"), new NoClassDefFoundError()}) {
-            try (var app = new Smoke(wrapper(value, probes), true, "")) {
+            try (var app = new Smoke(wrapper(value, probes), true, true)) {
                 app.expect(value instanceof Error ? "status=unavailable" : "status=unsupported");
             }
         }
@@ -120,7 +120,7 @@ public class HikariSmoke {
                 throw new NoSuchMethodError("secret");
             }
         };
-        try (var app = new Smoke(broken, true, "")) {
+        try (var app = new Smoke(broken, true, true)) {
             app.expect(PROVIDER + "unavailable");
             Smoke.check(samples.get() == 1, "adapter retried");
         }

@@ -13,9 +13,33 @@ default to off.
 Before enabling them, protect both `/diagnostics` and its subpaths with your
 application's access controls. Suppliers can expose sensitive application state.
 
-Call `app.enableDiagnostics(config)` before startup with a `ConfigProperties`
-instance. Set `coilbase.diagnostics.enabled=true` to install the routes.
-When disabled, registration discards suppliers and installs no routes.
+## Enable diagnostics
+
+**Availability:** Unreleased (0.4.0-SNAPSHOT).
+
+The experimental `Diagnostics` and `DiagnosticRegistry` types live in
+`pvrlabs.coilbase.diagnostics` in the `coilbase-jex` module.
+Use the local snapshot for this API. For 0.3.0 see the
+[released guide](https://github.com/PVRLabs/coilbase/blob/0.3.0/docs/runtime-diagnostics.md).
+
+Call `app.enableDiagnostics()` once before startup for all defaults.
+Applications decide whether to call it. To customize the defaults, pass
+booleans directly. All three settings default to true and freeze when
+`start()` begins.
+
+```java
+if (config.bool("jobs.diagnostics", "JOBS_DIAGNOSTICS", false)) {
+    app.enableDiagnostics()
+        .memoryEnabled(false)
+        .databaseHealthEnabled(true)
+        .databasePoolEnabled(true);
+}
+```
+
+The application, JVM and threads entries are always present when enabled.
+Application identity uses the class's simple name and package implementation
+version (or `unknown`). Disabling a diagnostic leaves monitoring unchanged.
+When disabled, the application installs no diagnostics routes.
 With diagnostics enabled, `GET /diagnostics` lists available paths without
 collecting data. Read one contributor with `GET /diagnostics/memory` or
 request every contributor with `GET /diagnostics/all`. Suppliers run on
@@ -27,28 +51,42 @@ distinguish pending work from failures and confirm progress across two reads.
 
 ## Register a contributor
 
-Keep the registration returned during setup. For example, in Job Service the
-constructor calls `diagnostics = enableDiagnostics(config)`. After creating the
-worker in `registerRoutes`, the application registers its snapshot method.
+**Availability:** Unreleased (0.4.0-SNAPSHOT).
+
+Each application owns a registry. Job Service calls
+`diagnosticRegistry().register("jobs", worker::snapshot)` in `registerRoutes`.
+Two applications can both register `jobs`. Each serves only its own worker's
+snapshot at `GET /diagnostics/jobs`.
+
+A component can also accept the registry through its constructor. Create it
+with `new Importers(diagnosticRegistry())` and call `add` whenever an importer
+becomes available, including after startup.
 
 ```java
-diagnostics.register("jobs", worker::snapshot);
+import pvrlabs.coilbase.diagnostics.DiagnosticRegistry;
+
+final class Importers {
+    private final DiagnosticRegistry diagnostics;
+
+    Importers(DiagnosticRegistry diagnostics) {
+        this.diagnostics = diagnostics;
+    }
+
+    void add(String name, Importer importer) {
+        diagnostics.register("import-" + name, importer::snapshot);
+    }
+}
 ```
 
-Register by the end of `registerRoutes`. Active names are case-sensitive,
-must match `[a-z][a-z0-9_-]*` and must be unique. Jex reserves `all` and all
-built-in names, even when excluded or unavailable. Disabled diagnostics skip
-validation and retain no suppliers. Keep any costly setup inside the supplier.
+Entries last for the application's lifetime. Names must match
+`[a-z][a-z0-9_-]*` and be unique within the registry. Built-in names and
+`all` are reserved. Registration works even when diagnostics are disabled.
+In that case the application exposes no diagnostics routes and never invokes
+the suppliers.
 
-| Setting | Effect |
-| --- | --- |
-| `coilbase.diagnostics.enabled` | Set to `true` to activate the registry. |
-| `coilbase.diagnostics.exclude` | Comma-separated names such as `threads,jobs` omit built-ins and application contributors from all reads. |
-| `coilbase.diagnostics.app.name` | Overrides the application class's simple name. |
-| `coilbase.diagnostics.app.version` | Overrides the package implementation version, which defaults to `unknown`. |
-
-For environment variables, uppercase the key and replace dots with underscores,
-for example `COILBASE_DIAGNOSTICS_APP_NAME`. See [typed configuration](application-configuration.md).
+Each request reads an immutable copy of the current registrations via
+`snapshot()`. Registration and listing never invoke suppliers. Named and
+aggregate requests can run concurrently, so suppliers must be thread-safe.
 
 ## Inspect a running application
 
@@ -56,8 +94,8 @@ for example `COILBASE_DIAGNOSTICS_APP_NAME`. See [typed configuration](applicati
    `registerRoutes` and test anonymous requests to the index, named routes and
    `all`. [JobApplication](../examples/job-service/src/main/java/pvrlabs/coilbase/example/jobs/JobApplication.java)
    protects every route on a loopback listener. Keep tokens out of URLs.
-2. Start with `GET /diagnostics`. If a name is missing, check exclusions and
-   registration. Unknown or excluded names return 404. A missing index can
+2. Start with `GET /diagnostics`. If a name is missing, check settings and
+   registration. Unknown or disabled names return 404. A missing index can
    indicate disabled diagnostics.
 3. Read the smallest relevant section. `application` includes identity, time
    and zone. `jvm` reports Java, uptime and processors. `memory` reports heap
@@ -88,8 +126,8 @@ JVM (baseline **82 MiB**) and **216 KiB** in Native Image (baseline **15 MiB**).
 
 With a primary datasource, Jex registers `GET /diagnostics/database-pool`
 independently of monitoring. Protect the index, named routes and aggregate
-with the same application filter. Add `database-pool` to
-`coilbase.diagnostics.exclude` to skip detection and omit it from all three.
+with the same application filter. Use [the pool setting](#enable-diagnostics)
+`databasePoolEnabled(false)` to skip detection and omit it from all three.
 Without a primary datasource the named route also returns 404.
 
 Jex checks once at startup for HikariCP directly or through JDBC
@@ -114,6 +152,11 @@ so active and idle counts need not add up to total. Counting connections can
 take longer with larger pools. Named and aggregate reads use the public pool
 API without JMX registration, SQL, connection acquisition or background polling.
 The index does no sampling. Cached database health remains independent.
+
+A local JVM check with Job Service paused and a two-connection pool measured
+median loopback request times of 0.82 ms for the index and 0.70 ms for the
+pool endpoint (10 warmups then 50 authenticated reads each). These single-run
+HTTP timings include client and server work and cannot isolate getter cost.
 
 For Native Image, the [consumer smoke script](../verification/pool/smoke.sh)
 runs each configuration under the GraalVM 25.0.2 tracing agent before compiling

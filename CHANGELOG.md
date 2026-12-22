@@ -1,10 +1,35 @@
 # Changelog
 
-## Unreleased (0.3.1-SNAPSHOT)
+## Unreleased (0.4.0-SNAPSHOT)
 
-### Deprecated
+### Breaking change to Jex diagnostics
 
-- The configuration-based diagnostics activation and custom registration methods are deprecated for removal in a future release, when typed diagnostics settings and an independent registry are planned ([#9](https://github.com/PVRLabs/coilbase/issues/9)).
+**Availability:** Unreleased (0.4.0-SNAPSHOT).
+
+Replace `var diagnostics = enableDiagnostics(config)` and
+`diagnostics.register("jobs", worker::snapshot)` with application-owned
+activation and separate registration.
+
+```java
+// Before start()
+if (config.bool("jobs.diagnostics", "JOBS_DIAGNOSTICS", false)) {
+    enableDiagnostics().memoryEnabled(false);
+}
+
+// During registerRoutes(), after creating the worker
+diagnosticRegistry().register("jobs", worker::snapshot);
+```
+
+Each application owns its registry. Register contributors before or after
+startup. Names are unique within the application and entries last for its
+lifetime.
+
+Use `enableDiagnostics()` alone for all defaults. CoilBase no longer reads
+`coilbase.diagnostics.*` properties or environment equivalents. Replace
+exclusions with [typed settings](docs/runtime-diagnostics.md#enable-diagnostics)
+or conditional custom registration. Application identity now comes from
+the application class and package. Job Service replaces
+`COILBASE_DIAGNOSTICS_ENABLED` with `JOBS_DIAGNOSTICS`.
 
 ## 0.3.0
 

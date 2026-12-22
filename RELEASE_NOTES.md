@@ -1,3 +1,35 @@
+# CoilBase 0.4.0
+
+**Availability:** Unreleased (0.4.0-SNAPSHOT).
+
+## Breaking change to experimental diagnostics
+
+**Availability:** Unreleased (0.4.0-SNAPSHOT).
+
+The `coilbase-jex` module now exposes two experimental types in
+`pvrlabs.coilbase.diagnostics`. Use `Diagnostics` for settings and call
+`diagnosticRegistry().register(name, supplier)` at any time. Each application owns its
+registry, so applications can reuse names without sharing suppliers.
+Registrations made after startup appear on subsequent requests.
+Each application enables diagnostics and configures its built-ins independently.
+
+Replace `enableDiagnostics(config)` and registration on its return value
+with application-owned activation and separate registration.
+
+```java
+// Before startup
+if (config.bool("jobs.diagnostics", "JOBS_DIAGNOSTICS", false)) {
+    enableDiagnostics().memoryEnabled(false);
+}
+
+// In registerRoutes()
+diagnosticRegistry().register("jobs", worker::snapshot);
+```
+
+Use `enableDiagnostics()` for all defaults. Remove the old
+`coilbase.diagnostics.*` settings. See the [migration notes](CHANGELOG.md)
+and [diagnostics guide](docs/runtime-diagnostics.md).
+
 # CoilBase 0.3.0
 
 Jex can report primary HikariCP pool status and connection gauges through `/diagnostics/database-pool`. Diagnostics are opt-in and applications must protect the routes. The HikariCP dependency remains optional. Sampling does not initialize lazy pools, acquire connections or execute SQL. See the [runtime diagnostics guide](https://github.com/PVRLabs/coilbase/blob/0.3.0/docs/runtime-diagnostics.md).

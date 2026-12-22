@@ -9,18 +9,13 @@ import java.net.URI;
 import java.net.http.HttpClient;
 import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
-import java.util.Map;
 import java.util.Properties;
 import java.util.concurrent.atomic.AtomicInteger;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.AutoClose;
 import org.junit.jupiter.api.Test;
-import pvrlabs.coilbase.ConfigProperties;
 
 class DiagnosticsIT {
-    private static final ConfigProperties ENABLED = new ConfigProperties(Map.of(
-            "coilbase.diagnostics.enabled", "true", "coilbase.diagnostics.exclude", "threads, ignored",
-            "coilbase.diagnostics.app.name", "queue", "coilbase.diagnostics.app.version", "2"));
     @AutoClose
     private static final HttpClient CLIENT = HttpClient.newHttpClient();
     private Jex.Server server;
@@ -38,7 +33,11 @@ class DiagnosticsIT {
     }
 
     private HttpResponse<String> request(String path, int status, String... headers) throws Exception {
-        var request = HttpRequest.newBuilder(URI.create("http://127.0.0.1:" + server.port() + path));
+        return request(server, path, status, headers);
+    }
+
+    private HttpResponse<String> request(Jex.Server target, String path, int status, String... headers) throws Exception {
+        var request = HttpRequest.newBuilder(URI.create("http://127.0.0.1:" + target.port() + path));
         if (headers.length > 0) request.headers(headers);
         var response = CLIENT.send(request.build(), HttpResponse.BodyHandlers.ofString());
         assertEquals(status, response.statusCode(), path);
@@ -55,6 +54,62 @@ class DiagnosticsIT {
     }
 
     @Test
+    void isolatesRegistrationsAndBuiltInsAcrossApplications() throws Exception {
+        var first = new App() {
+            protected javax.sql.DataSource createPrimaryDataSource() {
+                var db = new org.h2.jdbcx.JdbcDataSource();
+                db.setURL("jdbc:h2:mem:diagnostics_shared");
+                return db;
+            }
+        };
+        first.diagnosticRegistry().register("jobs", () -> "first");
+        first.enableDiagnostics().memoryEnabled(false);
+        var second = new App();
+        second.enableDiagnostics();
+        server = second.start(0);
+        var firstServer = first.enableMonitoring().start(0);
+        try {
+            get("/diagnostics/jobs", 404);
+            var calls = new AtomicInteger();
+            second.diagnosticRegistry().register("jobs", () -> "second-" + calls.incrementAndGet());
+            assertTrue(get("/diagnostics", 200).contains("/diagnostics/jobs"));
+            assertEquals(0, calls.get());
+            assertEquals("first", request(firstServer, "/diagnostics/jobs", 200).body());
+            assertEquals("second-1", get("/diagnostics/jobs", 200));
+            assertTrue(get("/diagnostics/all", 200).contains("== jobs ==\nsecond-2"));
+            request(firstServer, "/diagnostics/database-pool", 200);
+            request(firstServer, "/diagnostics/database-health", 200);
+            request(firstServer, "/diagnostics/memory", 404);
+            get("/diagnostics/database-pool", 404);
+            get("/diagnostics/database-health", 404);
+            get("/diagnostics/memory", 200);
+        } finally {
+            firstServer.shutdown();
+        }
+        assertEquals("second-3", get("/diagnostics/jobs", 200));
+    }
+
+    @Test
+    void disabledApplicationRetainsRegistrationWithoutExposingIt() throws Exception {
+        var disabled = new App();
+        var calls = new AtomicInteger();
+        disabled.diagnosticRegistry().register("hidden", () -> "calls=" + calls.incrementAndGet());
+        server = disabled.start(0);
+        var enabled = new App();
+        enabled.enableDiagnostics();
+        var other = enabled.start(0);
+        try {
+            assertTrue(disabled.diagnosticRegistry().snapshot().containsKey("hidden"));
+            get("/diagnostics/hidden", 404);
+            request(other, "/diagnostics/hidden", 404);
+            assertFalse(request(other, "/diagnostics/all", 200).body().contains("== hidden =="));
+            assertEquals(0, calls.get());
+        } finally {
+            other.shutdown();
+        }
+    }
+
+    @Test
     void noOptInInstallsNeitherFeature() throws Exception {
         server = new App().start(0);
         get("/statlite/metrics", 404);
@@ -66,14 +121,14 @@ class DiagnosticsIT {
     @Test
     void discoversWithoutCollectingAndIsolatesFailuresWithoutMonitoring() throws Exception {
         var app = new App();
-        var diagnostics = app.enableDiagnostics(ENABLED);
+        app.enableDiagnostics();
+        assertEquals("Diagnostics already enabled",
+                assertThrows(IllegalStateException.class, app::enableDiagnostics).getMessage());
         var calls = new AtomicInteger();
-        diagnostics.register("jobs", () -> "pending=" + calls.incrementAndGet());
-        diagnostics.register("broken", () -> { throw new IllegalStateException("secret"); });
-        diagnostics.register("ignored", () -> fail("excluded"));
+        app.diagnosticRegistry().register("jobs", () -> "pending=" + calls.incrementAndGet());
+        app.diagnosticRegistry().register("broken", () -> { throw new IllegalStateException("secret"); });
         server = app.start(0);
-        assertThrows(IllegalStateException.class, () -> diagnostics.register("late", () -> ""));
-        assertThrows(IllegalStateException.class, () -> app.enableDiagnostics(ENABLED));
+        assertThrows(IllegalStateException.class, () -> app.enableDiagnostics());
         get("/statlite/metrics", 404);
         String index = get("/diagnostics", 200);
         assertEquals("""
@@ -82,6 +137,7 @@ class DiagnosticsIT {
                 /diagnostics/jobs
                 /diagnostics/jvm
                 /diagnostics/memory
+                /diagnostics/threads
                 /diagnostics/all
                 """, index);
         assertEquals(index, get("/diagnostics", 200));
@@ -91,7 +147,7 @@ class DiagnosticsIT {
         assertEquals("pending=1", get("/diagnostics/jobs", 200));
         assertEquals("pending=2", get("/diagnostics/jobs", 200));
         var all = get("/diagnostics/all", 200);
-        assertTrue(all.contains("name=queue\nversion=2"));
+        assertTrue(all.contains("name=App\nversion="));
         assertTrue(all.contains("== broken ==\nunavailable\n\n== jobs ==\npending=3"));
         assertFalse(all.contains("secret"));
         assertEquals(3, calls.get());
@@ -119,7 +175,8 @@ class DiagnosticsIT {
             }
         };
         var calls = new AtomicInteger();
-        app.enableDiagnostics(ENABLED).register("jobs", () -> "jobs=" + calls.incrementAndGet());
+        app.enableDiagnostics();
+        app.diagnosticRegistry().register("jobs", () -> "jobs=" + calls.incrementAndGet());
         server = app.start(0);
         for (String suffix : new String[]{"", "/jobs", "/all", "/unknown"}) {
             assertEquals("denied", get("/diagnostics" + suffix, 403));
@@ -134,7 +191,8 @@ class DiagnosticsIT {
     void diagnosticReadsDoNotChangeHttpMetrics() throws Exception {
         var app = new App();
         var calls = new AtomicInteger();
-        app.enableDiagnostics(ENABLED).register("jobs", () -> String.valueOf(calls.incrementAndGet()));
+        app.enableDiagnostics();
+        app.diagnosticRegistry().register("jobs", () -> String.valueOf(calls.incrementAndGet()));
         server = app.enableMonitoring().start(0);
         get("/ok", 200);
         var mapper = new ObjectMapper();
@@ -161,7 +219,6 @@ class DiagnosticsIT {
                 jex.get("/diagnostics/jobs", ctx -> ctx.text("ordinary"));
             }
         };
-        app.enableDiagnostics(new ConfigProperties(Map.of("coilbase.diagnostics.enabled", "false")));
         server = app.enableMonitoring().start(0);
         get("/diagnostics", 404);
         assertEquals("ordinary", request("/diagnostics/jobs", 200).body());

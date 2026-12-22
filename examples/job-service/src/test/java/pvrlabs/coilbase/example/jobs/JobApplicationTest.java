@@ -138,7 +138,7 @@ class JobApplicationTest {
         return new ConfigProperties(Map.of(
                 "jobs.token", "test", "jobs.paused", Boolean.toString(paused),
                 "jobs.invalid", Integer.toString(invalid), "jobs.intervalMillis", "5",
-                "coilbase.diagnostics.enabled", "true", "coilbase.diagnostics.exclude", ""));
+                "jobs.diagnostics", "true"));
     }
 
     private String finished() throws Exception {

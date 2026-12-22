@@ -1,7 +1,7 @@
 # Releasing CoilBase artifacts
 
 Use the same version across the parent, Core, Jex, examples and verification
-fixtures. The development branch uses `0.3.1-SNAPSHOT`. For a release,
+fixtures. The development branch uses `0.4.0-SNAPSHOT`. For a release,
 remove the snapshot suffix and use the release version for the Git tag.
 After release, advance the development branch to the next snapshot.
 Preview tags also match the Maven version, for example `0.1.0-preview2`.
@@ -12,7 +12,7 @@ development branch version.
 
 ## Feature availability
 
-Place `**Availability:** Unreleased (0.3.1-SNAPSHOT).` directly below the feature
+Place `**Availability:** Unreleased (0.4.0-SNAPSHOT).` directly below the feature
 heading or in its status cell. Use the current development version. In a
 guide covering multiple versions, mark only the affected section. A recipe
 that works with released artifacts needs no unreleased marker.

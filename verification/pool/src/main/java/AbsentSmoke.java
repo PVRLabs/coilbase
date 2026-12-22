@@ -4,11 +4,11 @@ public class AbsentSmoke {
             Smoke.serve(Smoke.database());
             return;
         }
-        try (var app = new Smoke(null, true, "")) {
+        try (var app = new Smoke(null, true, true)) {
             app.expect(null);
         }
         var db = Smoke.database();
-        try (var app = new Smoke(db, true, ""); var held = db.getConnection()) {
+        try (var app = new Smoke(db, true, true); var held = db.getConnection()) {
             app.expect("status=unsupported");
             String memory = app.read("/memory", 200);
             Smoke.check(memory.startsWith("heapUsedBytes="), memory);

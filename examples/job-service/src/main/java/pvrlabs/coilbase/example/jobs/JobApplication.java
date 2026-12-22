@@ -6,10 +6,8 @@ import java.util.UUID;
 import javax.sql.DataSource;
 import pvrlabs.coilbase.ConfigProperties;
 import pvrlabs.coilbase.jex.CoilBaseJexApplication;
-import pvrlabs.coilbase.jex.Diagnostics;
 
 public class JobApplication extends CoilBaseJexApplication {
-    private final Diagnostics diagnostics;
     private final String authorization;
     private final boolean paused;
     private final int invalidJob;
@@ -27,7 +25,7 @@ public class JobApplication extends CoilBaseJexApplication {
         invalidJob = config.integer("jobs.invalid", "JOBS_INVALID", 0, 0, JobRepository.SIZE);
         intervalMillis = config.integer("jobs.intervalMillis", "JOBS_INTERVAL_MILLIS", 2000, 1, 60000);
         enableMonitoring();
-        diagnostics = enableDiagnostics(config);
+        if (config.bool("jobs.diagnostics", "JOBS_DIAGNOSTICS", false)) enableDiagnostics();
     }
 
     Jex.Server launch(int port) {
@@ -69,6 +67,6 @@ public class JobApplication extends CoilBaseJexApplication {
             worker.resume();
             ctx.status(204);
         });
-        diagnostics.register("jobs", worker::snapshot);
+        diagnosticRegistry().register("jobs", worker::snapshot);
     }
 }

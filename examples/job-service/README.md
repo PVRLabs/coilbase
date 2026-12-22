@@ -9,6 +9,8 @@ database. No external service is required.
 
 ## Run a batch
 
+**Availability:** Unreleased (0.4.0-SNAPSHOT).
+
 From the repository root with JDK 21+ and Maven, build the local snapshot
 and the standalone example. Keep the JAR beside its generated `lib/` directory.
 
@@ -16,7 +18,7 @@ and the standalone example. Keep the JAR beside its generated `lib/` directory.
 mvn install
 mvn -f examples/job-service/pom.xml verify
 export JOBS_TOKEN=$(openssl rand -hex 24)
-export COILBASE_DIAGNOSTICS_ENABLED=true
+export JOBS_DIAGNOSTICS=true
 JOBS_PAUSED=true JOBS_INVALID=3 java -jar examples/job-service/target/job-service.jar &
 job_pid=$!
 ```
@@ -102,7 +104,7 @@ sleep 15
 jobs_api diagnostics/jobs
 kill "$job_pid"
 wait "$job_pid" || true
-unset JOBS_TOKEN COILBASE_DIAGNOSTICS_ENABLED
+unset JOBS_TOKEN JOBS_DIAGNOSTICS
 ```
 
 Expect six completions, zero failures and `lastFailure=none` after startup
@@ -117,7 +119,7 @@ and six intervals. Restart to repeat any scenario.
 | `jobs.paused` | `JOBS_PAUSED` | false, true waits for POST /worker/resume |
 | `jobs.invalid` | `JOBS_INVALID` | 0 for normal input, 1–6 selects one invalid invoice |
 | `jobs.intervalMillis` | `JOBS_INTERVAL_MILLIS` | 2000, from 1 to 60000 ms before each job |
-| `coilbase.diagnostics.enabled` | `COILBASE_DIAGNOSTICS_ENABLED` | false, see [diagnostic settings](../../docs/runtime-diagnostics.md) |
+| `jobs.diagnostics` | `JOBS_DIAGNOSTICS` | **Availability:** Unreleased (0.4.0-SNAPSHOT). Defaults to false, see [diagnostic settings](../../docs/runtime-diagnostics.md) |
 
 [JobApplication](src/main/java/pvrlabs/coilbase/example/jobs/JobApplication.java)
 validates settings, enables monitoring and registers the lazy `jobs` contributor.

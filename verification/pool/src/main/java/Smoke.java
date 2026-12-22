@@ -4,10 +4,8 @@ import java.net.http.HttpClient;
 import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
 import java.time.Duration;
-import java.util.Map;
 import javax.sql.DataSource;
 import org.h2.jdbcx.JdbcDataSource;
-import pvrlabs.coilbase.ConfigProperties;
 import pvrlabs.coilbase.jex.CoilBaseJexApplication;
 
 class Smoke extends CoilBaseJexApplication implements AutoCloseable {
@@ -15,10 +13,9 @@ class Smoke extends CoilBaseJexApplication implements AutoCloseable {
     private final Jex.Server server;
     private HttpClient client;
 
-    Smoke(DataSource source, boolean enabled, String exclude) {
+    Smoke(DataSource source, boolean enabled, boolean poolEnabled) {
         this.source = source;
-        enableDiagnostics(new ConfigProperties(Map.of("coilbase.diagnostics.enabled",
-                Boolean.toString(enabled), "coilbase.diagnostics.exclude", exclude)));
+        if (enabled) enableDiagnostics().databasePoolEnabled(poolEnabled);
         server = start(0);
     }
 
@@ -29,7 +26,7 @@ class Smoke extends CoilBaseJexApplication implements AutoCloseable {
     }
 
     static void serve(DataSource source) throws Exception {
-        try (var app = new Smoke(source, true, ""); var held = source.getConnection()) {
+        try (var app = new Smoke(source, true, true); var held = source.getConnection()) {
             System.out.println("READY " + app.server.port());
             System.in.read();
         }

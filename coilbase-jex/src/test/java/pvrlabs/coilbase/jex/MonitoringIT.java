@@ -13,7 +13,6 @@ import java.net.http.HttpClient;
 import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
 import java.sql.SQLException;
-import java.util.Map;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicBoolean;
@@ -24,11 +23,9 @@ import org.h2.jdbcx.JdbcDataSource;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.AutoClose;
 import org.junit.jupiter.api.Test;
-import pvrlabs.coilbase.ConfigProperties;
+import pvrlabs.coilbase.diagnostics.Diagnostics;
 
 class MonitoringIT {
-    private static final ConfigProperties DIAGNOSTICS = new ConfigProperties(
-            Map.of("coilbase.diagnostics.enabled", "true", "coilbase.diagnostics.exclude", ""));
 
     static class Bad extends RuntimeException {}
     static class App extends CoilBaseJexApplication {
@@ -71,6 +68,41 @@ class MonitoringIT {
         var request = HttpRequest.newBuilder(URI.create("http://127.0.0.1:" + server.port() + path))
                 .GET().build();
         return CLIENT.send(request, HttpResponse.BodyHandlers.ofString());
+    }
+
+    @Test
+    void freezesSettingsBeforeWiringAndKeepsMonitoringIndependent() throws Exception {
+        var app = new App() {
+            final Diagnostics settings = enableDiagnostics()
+                    .memoryEnabled(false).databaseHealthEnabled(false).databasePoolEnabled(false);
+
+            @Override
+            protected DataSource createPrimaryDataSource() {
+                assertThrows(IllegalStateException.class, () -> settings.memoryEnabled(true));
+                var source = new JdbcDataSource();
+                source.setURL("jdbc:h2:mem:typed_diagnostics");
+                return source;
+            }
+
+            @Override
+            protected void registerRoutes(Jex jex) {
+                super.registerRoutes(jex);
+                diagnosticRegistry().register("jobs", () -> "ready");
+            }
+        };
+        server = app.enableMonitoring().start(0);
+        assertThrows(IllegalStateException.class, () -> app.settings.databaseHealthEnabled(true));
+        assertThrows(IllegalStateException.class, () -> app.settings.databasePoolEnabled(true));
+        var index = get("/diagnostics").body();
+        var all = get("/diagnostics/all").body();
+        assertTrue(all.contains("== jobs ==\nready"));
+        for (String name : new String[]{"memory", "database-health", "database-pool"}) {
+            assertFalse(index.contains("/diagnostics/" + name));
+            assertFalse(all.contains("== " + name + " =="));
+            assertEquals(404, get("/diagnostics/" + name).statusCode());
+        }
+        app.monitoring.refreshDatabaseHealth();
+        assertEquals("UP", mapper.readTree(get("/statlite/metrics").body()).path("database_status").asText());
     }
 
     @Test
@@ -191,7 +223,7 @@ class MonitoringIT {
                 super.registerRoutes(jex);
             }
         };
-        app.enableDiagnostics(DIAGNOSTICS);
+        app.enableDiagnostics();
         server = app.enableMonitoring().start(0);
         assertTrue(initialCheck.await(5, TimeUnit.SECONDS));
         assertTrue(firstCheckAfterStartup.get(), "Database sampling must wait until Jex is ready");
@@ -239,7 +271,7 @@ class MonitoringIT {
             }
         };
         try {
-            app.enableDiagnostics(DIAGNOSTICS);
+            app.enableDiagnostics();
             server = app.enableMonitoring().start(0);
             assertTrue(entered.await(5, TimeUnit.SECONDS));
             var body = mapper.readTree(get("/statlite/metrics").body());

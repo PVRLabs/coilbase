@@ -14,9 +14,10 @@ import java.util.Map;
 import java.util.Objects;
 import java.util.concurrent.atomic.AtomicBoolean;
 import javax.sql.DataSource;
-import pvrlabs.coilbase.ConfigProperties;
 import pvrlabs.coilbase.Dialects;
 import pvrlabs.coilbase.RepositoryContext;
+import pvrlabs.coilbase.diagnostics.DiagnosticRegistry;
+import pvrlabs.coilbase.diagnostics.Diagnostics;
 
 /**
  * Optional base class that owns the lifecycle of a small Avaje Jex + CoilBase application.
@@ -53,6 +54,7 @@ public abstract class CoilBaseJexApplication {
     private RepositoryContext db;
     private boolean monitoringEnabled;
     JexMonitoring monitoring;
+    private final DiagnosticRegistry registry = new DiagnosticRegistry();
     private JexDiagnostics diagnostics;
     private boolean staticResourcesEnabled;
     private boolean bannerEnabled = true;
@@ -75,25 +77,17 @@ public abstract class CoilBaseJexApplication {
         return this;
     }
 
-    /**
-     * Experimental. Call before startup. Defaults to an inert registration unless
-     * {@code coilbase.diagnostics.enabled} is true. Secure /diagnostics and its
-     * subpaths in the host before exposing them to untrusted clients.
-     *
-     * @deprecated This configuration-based activation API will be removed in a future
-     *     release and replaced by a parameterless {@code enableDiagnostics()} method
-     *     returning an object with explicit, typed diagnostics settings. See
-     *     <a href="https://github.com/PVRLabs/coilbase/issues/9">issue #9</a>.
-     */
-    @Deprecated(since = "0.3.1", forRemoval = true)
-    public final Diagnostics enableDiagnostics(ConfigProperties config) {
+    /** Custom contributors can be registered at any time, independently of endpoint activation. */
+    public final DiagnosticRegistry diagnosticRegistry() {
+        return registry;
+    }
+
+    /** Enable once before startup. Protect /diagnostics and its subpaths with application access controls. */
+    public final Diagnostics enableDiagnostics() {
         requireNotStarted();
         if (diagnostics != null) throw new IllegalStateException("Diagnostics already enabled");
-        if (!config.bool("coilbase.diagnostics.enabled", "COILBASE_DIAGNOSTICS_ENABLED", false)) {
-            return (name, supplier) -> {};
-        }
-        diagnostics = new JexDiagnostics(config, getClass());
-        return diagnostics;
+        diagnostics = new JexDiagnostics(this::requireNotStarted, getClass(), registry);
+        return diagnostics.settings();
     }
 
     /** Enables classpath:/static/ resources at the HTTP root. Call before starting the application. */

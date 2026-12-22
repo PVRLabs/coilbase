@@ -17,6 +17,8 @@ final class PoolDiagnostics {
             Object pool = source;
             if (!type.isInstance(pool) && source.isWrapperFor(type)) pool = source.unwrap(type);
             if (type.isInstance(pool)) {
+                // Only the adapter references HikariCP types. Resolving it can throw LinkageError,
+                // so record the provider first to preserve its name in the unavailable response.
                 identified = true;
                 return guarded(HikariPoolDiagnostics.create(pool));
             }
