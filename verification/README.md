@@ -79,3 +79,17 @@ the final request. macOS uses ps and omits peak RSS. CI records each run in
 the Actions step summary. Compare within a job, allowing for runtime warmup,
 filesystem caching and runner noise. The active case includes the pool's own
 costs. No measurement thresholds apply.
+
+## Initial Native Image snapshots
+
+The [successful CI run](https://github.com/PVRLabs/coilbase/actions/runs/50957782815) used GraalVM CE 25.0.2 on Linux x86_64 and HikariCP 7.1.0. One process per scenario held one H2 connection, stabilized for two seconds, and served 50 sequential diagnostics requests. These are informational snapshots, not resource guarantees or formal benchmarks.
+
+| Metric | Hikari absent | Hikari unused | Hikari active |
+| --- | ---: | ---: | ---: |
+| Startup (ms) | 21 | 21 | 21 |
+| Idle RSS (MiB) | 53.68 | 54.56 | 56.16 |
+| Post-request RSS (MiB) | 56.82 | 57.75 | 59.31 |
+| Peak RSS (MiB) | 56.82 | 57.75 | 59.31 |
+| Idle threads | 5 | 5 | 6 |
+| Post-request threads | 6 | 6 | 7 |
+| Native executable (MiB) | 59.63 | 60.81 | 60.81 |

@@ -1,9 +1,9 @@
-# CoilBase 0.2.1
+# CoilBase 0.3.0
 
-StatLite monitoring now reports process CPU usage in logical CPU cores when the JVM supports it. The first snapshot omits the metric while establishing a baseline. See the [monitoring guide](https://github.com/PVRLabs/coilbase/blob/0.2.1/docs/statlite-monitoring.md#process-cpu-usage).
+Jex can report primary HikariCP pool status and connection gauges through `/diagnostics/database-pool`. Diagnostics are opt-in and applications must protect the routes. The HikariCP dependency remains optional. Sampling does not initialize lazy pools, acquire connections or execute SQL. See the [runtime diagnostics guide](https://github.com/PVRLabs/coilbase/blob/0.3.0/docs/runtime-diagnostics.md).
 
-This release also adds an initializer for standalone CoilBase applications. See the [README](https://github.com/PVRLabs/coilbase/blob/0.2.1/README.md).
+The JVM consumer was tested with HikariCP 5.1.0 and 7.1.0. GraalVM Native Image verification used HikariCP 7.1.0 with tracing-agent metadata. This release also guards exception cause traversal and improves diagnostics reliability. CI captures informational resource snapshots.
 
-## Upgrading from 0.2.0
+## Upgrading from 0.2.0 or 0.2.1
 
-Upgrade Core and Jex together to 0.2.1. Existing monitoring integrations automatically expose the new optional metric. StatLite displays CPU usage in cores, which can exceed 1.0.
+Upgrade Core and Jex together to 0.3.0. Pool diagnostics are available when diagnostics are enabled and a primary datasource exists. Protect `/diagnostics` and its subpaths with application access controls. HikariCP remains an application dependency. Changes introduced in 0.2.1 include the initializer and process CPU metrics.

@@ -84,7 +84,7 @@ JVM (baseline **82 MiB**) and **216 KiB** in Native Image (baseline **15 MiB**).
 
 ## Primary database pool
 
-**Availability:** Unreleased (0.2.2-SNAPSHOT).
+**Availability:** Since 0.3.0.
 
 With a primary datasource, Jex registers `GET /diagnostics/database-pool`
 independently of monitoring. Protect the index, named routes and aggregate
@@ -95,7 +95,8 @@ Without a primary datasource the named route also returns 404.
 Jex checks once at startup for HikariCP directly or through JDBC
 `isWrapperFor` and `unwrap`. Applications supply their own pool dependency.
 The minimum supported HikariCP version is 5.1.0 on Jex's Java 21+ baseline.
-The JVM consumer checks cover 5.1.0 and 7.1.0 only.
+JVM consumer checks passed with 5.1.0 and 7.1.0. Native Image consumer checks
+passed with 7.1.0. HikariCP 5.1.0 has not been verified with Native Image.
 
 Registered contributors return HTTP 200. Identified pools include
 `provider=HikariCP`. Interpret `status` as follows.
@@ -117,6 +118,6 @@ The index does no sampling. Cached database health remains independent.
 For Native Image, the [consumer smoke script](../verification/pool/smoke.sh)
 runs each configuration under the GraalVM 25.0.2 tracing agent before compiling
 with its generated metadata. Neither tested HikariCP jar contains embedded
-`META-INF/native-image` metadata. The minimum required metadata and native
-results remain unverified locally. Exercise your own datasource, wrappers and
-driver with the agent before building.
+`META-INF/native-image` metadata. The tests use agent-generated metadata, so minimum required metadata has not
+been established. Exercise your own datasource, wrappers and driver with the
+agent before building.

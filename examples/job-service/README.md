@@ -132,7 +132,7 @@ the worker before CoilBase closes the pool.
 
 ## Check connection pressure
 
-**Availability:** Unreleased (0.2.2-SNAPSHOT).
+**Availability:** Since 0.3.0.
 
 With the service paused and the authenticated helper above, run
 `jobs_api diagnostics/database-pool`. A healthy database can still have jobs

@@ -1,5 +1,21 @@
 # Changelog
 
+## 0.3.0
+
+### Added
+
+- Optional HikariCP primary datasource diagnostics expose pool status and gauges on demand. JVM consumers were tested with HikariCP 5.1.0 and 7.1.0 and Native Image consumers with 7.1.0. The dependency is not transitive and reads do not start lazy pools or acquire connections.
+
+### Fixed
+
+- Guard exception cause traversal against cycles and cache the diagnostics index. Concurrent pool reads disable a failing adapter safely and log linkage failures once.
+
+### Verification and maintenance
+
+- Add standalone dependency isolation checks and informational JVM and Native Image resource snapshots in CI. Isolate H2 test databases.
+
+See 0.2.1 below for the initializer and process CPU metrics added since 0.2.0.
+
 ## 0.2.1
 
 - StatLite monitoring reports process CPU usage in logical cores when supported by the JVM. The first snapshot omits the metric.
