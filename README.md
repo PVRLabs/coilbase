@@ -181,6 +181,11 @@ snapshots. See the [runtime diagnostics guide](docs/runtime-diagnostics.md).
 
 ## Integrations
 
+### Application security
+
+Use [HTTP Basic or Bearer API keys](docs/application-security.md) to protect
+selected endpoints while keeping public routes accessible.
+
 ### OAuth2 and OpenID Connect
 
 Protect a Jex REST API with JWT access tokens and application-owned scope checks.
