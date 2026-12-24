@@ -1,5 +1,10 @@
 package pvrlabs.coilbase.monitoring;
 
+import java.sql.SQLTimeoutException;
+import java.util.logging.Level;
+import java.util.logging.LogRecord;
+import java.util.logging.Logger;
+import java.util.logging.StreamHandler;
 import org.jdbi.v3.core.Jdbi;
 import org.junit.jupiter.api.Test;
 import static org.junit.jupiter.api.Assertions.*;
@@ -14,6 +19,29 @@ class DatabaseHealthTest {
         assertFalse(failure.healthy());
         assertNotNull(failure.checkedAt());
         assertTrue(failure.elapsedMillis() >= 0);
+    }
+
+    @Test void logsFailureTypesWithoutDriverDetails() {
+        var logger = Logger.getLogger(DatabaseHealth.class.getName());
+        var records = new java.util.ArrayList<LogRecord>();
+        var handler = new StreamHandler() {
+            @Override public void publish(LogRecord record) {
+                records.add(record);
+            }
+        };
+        logger.addHandler(handler);
+        try {
+            var db = Jdbi.create(() -> { throw new SQLTimeoutException("jdbc:secret"); });
+            assertFalse(DatabaseHealth.check(db, 1).healthy());
+        } finally {
+            logger.removeHandler(handler);
+        }
+        assertEquals(1, records.size());
+        var warning = records.get(0);
+        assertEquals(Level.WARNING, warning.getLevel());
+        assertTrue(warning.getMessage().contains("SQLTimeoutException"));
+        assertFalse(warning.getMessage().contains("secret"));
+        assertNull(warning.getThrown());
     }
 
     @Test void validatesArguments() {

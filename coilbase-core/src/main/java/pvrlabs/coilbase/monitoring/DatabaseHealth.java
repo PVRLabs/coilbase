@@ -9,6 +9,8 @@ import org.jdbi.v3.core.Jdbi;
  * Optional helper; applications control probe scheduling and may use their existing monitoring integration.
  */
 public record DatabaseHealth(boolean healthy, long elapsedMillis, Instant checkedAt) {
+    private static final System.Logger LOG = System.getLogger(DatabaseHealth.class.getName());
+
     /**
      * Opens an independent handle without joining business transactions and runs {@code SELECT 1}.
      * Runtime failures are reported as unhealthy. The query is not portable to every database dialect.
@@ -26,7 +28,12 @@ public record DatabaseHealth(boolean healthy, long elapsedMillis, Instant checke
             healthy = handle.createQuery("SELECT 1").setQueryTimeout(queryTimeoutSeconds)
                     .mapTo(Integer.class).one() == 1;
         } catch (RuntimeException failure) {
-            healthy = false; // No credentials, JDBC URLs or exception messages in the public result.
+            // Driver messages and stack traces can include credentials and JDBC URLs.
+            var cause = failure.getCause();
+            LOG.log(System.Logger.Level.WARNING, "Database health check failed with "
+                    + failure.getClass().getName()
+                    + (cause == null ? "" : " caused by " + cause.getClass().getName()));
+            healthy = false;
         }
         return new DatabaseHealth(healthy, (System.nanoTime() - start) / 1_000_000, Instant.now());
     }
