@@ -11,9 +11,7 @@ explicit SQL, constructor wiring, and a Spring Boot-like development experience.
 curl -fsSL https://pvrlabs.xyz/coilbase/init.sh | bash -s -- my-app
 ```
 
-Run the command above and follow the instructions printed by the script to build and start your application.
-
-[View the `init.sh` source](https://github.com/PVRLabs/coilbase/blob/main/init.sh)
+Run the command above and follow the instructions printed by the script to build and start your application (see [`init.sh` source](https://github.com/PVRLabs/coilbase/blob/main/init.sh)).
 
 ## Why CoilBase?
 
