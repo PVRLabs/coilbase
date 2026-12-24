@@ -54,7 +54,8 @@ public abstract class CoilBaseJexApplication {
     private RepositoryContext db;
     private boolean monitoringEnabled;
     JexMonitoring monitoring;
-    private final DiagnosticRegistry registry = new DiagnosticRegistry();
+    private final Object registryLock = new Object();
+    private DiagnosticRegistry registry;
     private JexDiagnostics diagnostics;
     private boolean staticResourcesEnabled;
     private boolean bannerEnabled = true;
@@ -79,14 +80,17 @@ public abstract class CoilBaseJexApplication {
 
     /** Custom contributors can be registered at any time, independently of endpoint activation. */
     public final DiagnosticRegistry diagnosticRegistry() {
-        return registry;
+        synchronized (registryLock) {
+            if (registry == null) registry = new DiagnosticRegistry();
+            return registry;
+        }
     }
 
     /** Enable once before startup. Protect /diagnostics and its subpaths with application access controls. */
     public final Diagnostics enableDiagnostics() {
         requireNotStarted();
         if (diagnostics != null) throw new IllegalStateException("Diagnostics already enabled");
-        diagnostics = new JexDiagnostics(this::requireNotStarted, getClass(), registry);
+        diagnostics = new JexDiagnostics(this::requireNotStarted, getClass(), diagnosticRegistry());
         return diagnostics.settings();
     }
 

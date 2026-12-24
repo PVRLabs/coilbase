@@ -2,6 +2,7 @@
 """Stage the complete reactor locally, then test consumers with empty Maven caches."""
 from pathlib import Path
 import json
+import sys
 import shutil
 import subprocess
 import tempfile
@@ -50,6 +51,12 @@ for module in ("core", "jex"):
             "-Dcoilbase.repository=" + staging.as_uri(), "clean", "verify",
             "org.apache.maven.plugins:maven-dependency-plugin:3.8.1:tree",
             "-Dscope=runtime", "-DoutputFile=target/runtime-dependencies.txt"], consumer)
+    if module == "jex":
+        execute("jex-classpath", ["-Dmaven.repo.local=" + str(cache),
+                "-Dcoilbase.repository=" + staging.as_uri(),
+                "org.apache.maven.plugins:maven-dependency-plugin:3.8.1:build-classpath",
+                "-DincludeScope=runtime", "-Dmdep.outputFile=target/classpath.txt"], consumer)
+        subprocess.run([sys.executable, root / "scripts/check-class-loading.py"], cwd=consumer, check=True)
     # These consumers have no parent and are outside the producer reactor. Maven
     # must fetch the library parent from the staged repository to resolve them.
     parent = cache / "xyz/pvrlabs/coilbase-parent" / version

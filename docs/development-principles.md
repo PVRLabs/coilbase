@@ -42,8 +42,9 @@ an integration needs host-specific behavior, expose the host's native APIs rathe
 than inventing a generic layer in anticipation of future hosts. Small optional
 helpers in Core should remain independent of any particular monitoring service.
 Keep optional functionality behind explicit opt-in even when it lives in an
-existing module: avoid loading or initializing its implementation and starting
-its background work when it is disabled. Initialize enabled functionality at a
+existing module: avoid unnecessary class loading, initialization and resource
+allocation while disabled. Extend the class-loading check in
+`scripts/check-class-loading.py` as optional features are added. Initialize enabled functionality at a
 predictable lifecycle point so configuration and startup failures remain visible.
 This applies to features such as monitoring or static-resource support; module
 packaging alone does not make a feature mandatory.
