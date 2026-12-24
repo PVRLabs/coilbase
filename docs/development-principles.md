@@ -56,6 +56,17 @@ Measure meaningful tradeoffs under representative conditions before optimizing;
 avoid speculative tuning and arbitrary resource limits. An experiment's RSS or
 startup time describes its workload and environment, not a framework guarantee.
 
+Keep authentication infrastructure optional. Enabled diagnostics require
+authentication or an explicit opt-out. Configure application route protection
+explicitly. A small, dependency-free HTTP Basic utility in `coilbase-jex` may
+check fixed credentials for diagnostics and protected application routes,
+sharing the same implementation where practical.
+Keep browser sessions, login flows, CSRF protection and richer authentication
+in separate, optional integrations backed by established security libraries.
+Applications may use their own security solutions. Applications that leave
+authentication disabled incur no mandatory security dependencies or
+authentication runtime overhead.
+
 ## Design for Native Image and HotSpot
 
 Consider GraalVM Native Image compatibility throughout design and dependency
