@@ -18,6 +18,7 @@ import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicLong;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Disabled;
 import org.junit.jupiter.api.Test;
 import org.pac4j.core.credentials.Credentials;
 import org.pac4j.core.credentials.TokenCredentials;
@@ -128,6 +129,7 @@ class Pac4jIT {
     }
 
     @Test
+    @Disabled("Jex 3.7 can reset the connection before the 413 body arrives (PVRLabs/coilbase#18)")
     void rejectsFormBodiesBeyondTheDefaultJexRequestLimit() throws Exception {
         var page = send("/login", null, null, null, null);
         String anonymous = cookie(page);
