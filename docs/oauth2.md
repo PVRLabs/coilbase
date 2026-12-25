@@ -5,6 +5,11 @@ and delegating JWT verification to Nimbus JOSE + JWT. Browser sign-in and outbou
 have different requirements. The [runnable recipe](https://github.com/PVRLabs/experiments/tree/main/java/coilbase/oauth2-recipe)
 covers the REST resource server and provides a local JWKS fixture.
 
+For application-owned form login and Bearer credential validation, see the
+[optional pac4j integration](pac4j.md) (unreleased in 0.4.1-SNAPSHOT). OAuth2
+access-token validation and OIDC callbacks stay with the recipes and host
+options described here.
+
 ## Protect REST endpoints
 
 Use `xyz.pvrlabs:coilbase-jex:0.2.1` and `com.nimbusds:nimbus-jose-jwt:10.11.1` as application dependencies

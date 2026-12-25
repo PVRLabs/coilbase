@@ -12,10 +12,10 @@ python3 scripts/verify-consumers.py
 This builds and tests a temporary copy of the complete reactor, then deploys it
 only to a temporary `file:` Maven repository. Local installation is skipped.
 The staged artifacts include `xyz.pvrlabs:coilbase-parent` (POM), `coilbase-core`
-and `coilbase-jex`; publishing only the two library JARs is insufficient because
-consumers also need their POMs and the parent POM.
+`coilbase-jex` and `coilbase-jex-pac4j`. Consumers resolve each library and its
+POM along with the shared parent POM.
 
-Two standalone consumer projects are copied outside the producer reactor. Each
+Three standalone consumer projects are copied outside the producer reactor. Each
 starts with its own empty Maven local repository and resolves the staged library
 and parent POM, downloading other dependencies and plugins as needed:
 
@@ -25,6 +25,10 @@ and parent POM, downloading other dependencies and plugins as needed:
   endpoint using the default application base and verifies ISO-8601 JSON strings
   for `Instant`, `LocalDate` and `LocalDateTime`, with no direct Java time module
   dependency in the consumer.
+- pac4j declares only `coilbase-jex-pac4j` plus test-scoped JUnit. It uses the
+  transitive Jex and pac4j APIs to sign in and access a protected route backed
+  by the transitive Caffeine session cache. The Core and Jex dependency trees
+  are also checked for the absence of the optional authentication stack.
 
 Logs, staged artifacts, consumer caches, runtime dependency trees and a JSON
 summary are retained under `target/consumer-verification/run-*`. These consumer

@@ -121,8 +121,9 @@ follows current needs and recorded evidence, not a universal or permanent rankin
 An ORM and generated repositories are outside the SQL-first design. Distributed transactions and advanced propagation are
 unsupported.
 
-Applications own authentication and authorization. The [OAuth2 recipe](oauth2.md) shows how to verify JWTs
-and check scopes in a Jex application.
+Applications own account storage, credential verification and authorization.
+The [application security guide](application-security.md) covers Basic, static
+Bearer credentials and the separate OAuth2 recipe for JWTs and scopes.
 
 We recommend [StatLite](statlite-monitoring.md) for lightweight monitoring. Jex applications can opt in with
 `enableMonitoring()` to report HTTP and JVM metrics and automatically sample primary database health when a
@@ -131,6 +132,15 @@ outage. Applications define their own readiness checks. CoilBase does not expose
 
 Versioned migrations are a separate choice. They stay with Flyway or Liquibase. Script helpers run SQL only when the
 application calls them. See [Database configuration](database-configuration.md).
+
+### Browser sessions and Bearer authentication
+
+**Availability:** Unreleased (0.4.1-SNAPSHOT).
+
+For applications that need form login, CSRF-protected browser sessions or
+stateless Bearer authentication, the optional [pac4j module](pac4j.md) provides
+explicit Jex route protection. The [Task Tracker](../examples/pac4j) demonstrates
+how to apply those checks alongside application-owned access rules.
 
 ## Where CoilBase fits
 

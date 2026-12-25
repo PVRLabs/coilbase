@@ -27,7 +27,22 @@ the application needs; an HTTP root response alone may not establish database re
 
 Spring Data repositories, JPA/Hibernate entity management, security, Actuator, scheduling annotations, and Spring's complete property and transaction propagation model do not have automatic drop-in migrations in the examples below. Inventory each feature in your application and choose an appropriate replacement or redesign; this guide does not establish equivalence for them.
 
-For applications that validate OAuth2 bearer tokens, see the [OAuth2 integration guide](oauth2.md) for an application-owned Jex filter and scope checks.
+## Migrate application authentication
+
+**Availability:** Unreleased (0.4.1-SNAPSHOT).
+
+For Spring Security setups built around form login, CSRF-protected browser
+sessions or application-validated Bearer credentials, use the optional
+[pac4j integration](pac4j.md) on explicitly protected Jex routes. Carry over
+your user lookup and credential verification, and convert access rules into
+application authorization checks. Compare the browser and REST flows with the
+[Task Tracker](../examples/pac4j), including denial cases for users who are
+signed in but lack access to a resource.
+
+For a single credential pair, see the [HTTP Basic recipe](application-security.md#http-basic-authentication).
+For JWT validation and scope checks against an OAuth2 provider, see the
+[Nimbus integration guide](oauth2.md#protect-rest-endpoints). Keep provider
+login and any shared session requirements in your migration plan.
 
 ## Wire controllers, services and repositories
 

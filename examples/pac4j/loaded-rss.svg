@@ -1,0 +1,59 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="880" height="286" viewBox="0 0 880 286" role="img" aria-labelledby="title desc">
+  <title id="title">Task Tracker process RSS under load</title>
+  <desc id="desc">Median RSS in MiB for three runs in order. A, absent, 115.5, 119.6, 121.7. B, disabled, 115.0, 120.2, 118.2. C, enabled, 140.1, 140.7, 140.0.</desc>
+  <style>
+    svg { font-family: system-ui, sans-serif; font-size: 16px; fill: #172033; }
+    .canvas { fill: #f8fafc; }
+    .grid { stroke: #cbd5e1; }
+    .ticks { fill: #475569; }
+    .baseline { fill: #2563eb; }
+    .enabled { fill: #047857; }
+    @media (prefers-color-scheme: dark) {
+      svg { fill: #e6edf3; }
+      .canvas { fill: #161b22; }
+      .grid { stroke: #414b59; }
+      .ticks { fill: #b7c4d3; }
+      .baseline { fill: #93c5fd; }
+      .enabled { fill: #6ee7b7; }
+    }
+  </style>
+  <rect class="canvas" width="880" height="286" rx="12"/>
+  <g font-weight="600" font-size="18">
+    <text x="24" y="34">Process RSS under load (MiB)</text>
+    <text x="856" y="34" text-anchor="end">Median</text>
+  </g>
+  <path class="grid" d="M210 54v186 M290 54v186 M370 54v186 M450 54v186 M530 54v186 M610 54v186 M690 54v186 M770 54v186"/>
+  <g class="ticks" text-anchor="middle" transform="translate(0 266)">
+    <text x="210">110</text>
+    <text x="290">115</text>
+    <text x="370">120</text>
+    <text x="450">125</text>
+    <text x="530">130</text>
+    <text x="610">135</text>
+    <text x="690">140</text>
+    <text x="770">145</text>
+  </g>
+  <g font-weight="600">
+    <text x="24" y="88">A · Absent</text>
+    <text x="24" y="153">B · Disabled</text>
+    <text x="24" y="218">C · Enabled</text>
+    <g text-anchor="end">
+      <text x="856" y="88">119.6</text>
+      <text x="856" y="153">118.2</text>
+      <text x="856" y="218">140.1</text>
+    </g>
+  </g>
+  <g class="baseline">
+    <circle cx="297.69" cy="68" r="6"/>
+    <circle cx="363.91" cy="82" r="6"/>
+    <circle cx="397.22" cy="96" r="6"/>
+    <circle cx="290.38" cy="133" r="6"/>
+    <circle cx="372.81" cy="147" r="6"/>
+    <circle cx="340.44" cy="161" r="6"/>
+  </g>
+  <g class="enabled">
+    <circle cx="692.06" cy="198" r="6"/>
+    <circle cx="701.28" cy="212" r="6"/>
+    <circle cx="690.41" cy="226" r="6"/>
+  </g>
+</svg>

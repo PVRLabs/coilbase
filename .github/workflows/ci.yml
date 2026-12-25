@@ -44,6 +44,7 @@ jobs:
           javap -verbose coilbase-jex/target/classes/pvrlabs/coilbase/jex/CoilBaseJexApplication.class | grep 'major version: 65'
       - run: mvn -B -f examples/hello-coilbase/pom.xml verify
       - run: mvn -B -f examples/job-service/pom.xml verify
+      - run: mvn -B -f examples/pac4j/pom.xml verify
       - name: Check packaged Hello configuration preflight
         run: python3 .github/scripts/hello-config-smoke.py examples/hello-coilbase/target/hello-coilbase.jar
       - run: mvn -B -f verification/metrics/pom.xml verify

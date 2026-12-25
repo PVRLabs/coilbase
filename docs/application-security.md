@@ -1,8 +1,18 @@
 # Application security with Jex
 
-Your application authenticates callers and decides what they may do. These
-examples use Jex 3.7 from [`coilbase-jex`](../README.md#installation) and
-standard Java APIs. Both leave `GET /public` accessible without credentials.
+Your application chooses which Jex routes require authentication, verifies
+credentials, and decides what each authenticated caller may do.
+
+| Use case | Approach |
+| --- | --- |
+| One configured credential pair for a few routes | [HTTP Basic](#http-basic-authentication) uses Jex and the JDK. |
+| A static token for a script or service | The [Bearer API key recipe](#bearer-authentication-with-an-api-key) uses Jex and the JDK. |
+| Browser login and logout with CSRF protection, or Bearer authentication with application-defined identity | The optional [pac4j module](pac4j.md) provides browser sessions and stateless Bearer route protection. The [Task Tracker](../examples/pac4j) demonstrates both alongside database-backed user lookup and task ownership. **Availability:** Unreleased (0.4.1-SNAPSHOT). |
+| OAuth2 access tokens from an identity provider | The [Nimbus recipe](oauth2.md#protect-rest-endpoints) shows JWT verification and application-owned scope checks. |
+
+The Basic and static Bearer recipes below use Jex 3.7 from
+[`coilbase-jex`](../README.md#installation) and standard Java APIs. Both leave
+`GET /public` accessible without credentials.
 
 ## HTTP Basic authentication
 

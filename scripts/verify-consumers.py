@@ -35,14 +35,14 @@ producer = run / "producer"
 shutil.copytree(root, producer, ignore=shutil.ignore_patterns("target", ".git"))
 execute("stage-reactor", ["clean", "deploy", "-Dmaven.install.skip=true",
         "-DaltDeploymentRepository=verification::" + staging.as_uri()], producer)
-for artifact in ("coilbase-parent", "coilbase-core", "coilbase-jex"):
+for artifact in ("coilbase-parent", "coilbase-core", "coilbase-jex", "coilbase-jex-pac4j"):
     assert list((staging / "xyz/pvrlabs" / artifact).rglob("*.pom")), artifact
 
 ns = {"m": "http://maven.apache.org/POM/4.0.0"}
 version = ET.parse(root / "pom.xml").findtext("m:version", namespaces=ns)
 jackson_version = ET.parse(producer / "coilbase-jex/pom.xml").findtext("m:properties/m:jackson.version", namespaces=ns)
 summary = {}
-for module in ("core", "jex"):
+for module in ("core", "jex", "pac4j"):
     consumer = run / (module + "-consumer")
     shutil.copytree(root / "verification/consumers" / module, consumer)
     cache = run / (module + "-maven-cache")
@@ -63,6 +63,13 @@ for module in ("core", "jex"):
     assert any(parent.glob("coilbase-parent-*.pom")), "Library parent was not resolved"
     tree = (consumer / "target/runtime-dependencies.txt").read_text()
     assert "com.zaxxer:HikariCP:" not in tree, tree
+    pac4j_dependencies = ("org.pac4j:pac4j-http:", "com.github.ben-manes.caffeine:caffeine:",
+                          "xyz.pvrlabs:coilbase-jex-pac4j:")
+    if module == "pac4j":
+        assert all(dependency in tree for dependency in pac4j_dependencies), tree
+    else:
+        assert not any(dependency in tree for dependency in ("org.pac4j:", "com.github.ben-manes.caffeine:",
+                                                             "xyz.pvrlabs:coilbase-jex-pac4j:")), tree
     if module == "core":
         assert "com.fasterxml.jackson" not in tree and "io.avaje" not in tree, tree
     else:
@@ -72,4 +79,4 @@ for module in ("core", "jex"):
     summary[module] = {"tests": sum(int(r.get("tests", 0)) for r in reports),
                        "parent_resolved": True, "runtime_dependencies": tree}
 (run / "summary.json").write_text(json.dumps(summary, indent=2) + "\n")
-print(f"PASS: complete local staging, parent resolution, Core isolation and Jex Java time JSON. Evidence: {run}")
+print(f"PASS: complete local staging, parent resolution, Core and Jex isolation, Jex Java time JSON, and pac4j authentication. Evidence: {run}")

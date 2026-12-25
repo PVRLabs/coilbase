@@ -22,6 +22,7 @@
   <modules>
     <module>coilbase-core</module>
     <module>coilbase-jex</module>
+    <module>coilbase-jex-pac4j</module>
   </modules>
   <properties>
     <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>

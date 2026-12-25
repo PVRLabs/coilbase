@@ -42,7 +42,7 @@ for compact Maven output; use `mvn` in its place if unavailable.
    locally installed release version, run the following checks on Java 21:
 
    - Run `mvn-lite -f POM clean verify` for `examples/hello-coilbase/pom.xml`,
-     `examples/job-service/pom.xml`, and `verification/metrics/pom.xml`.
+     `examples/job-service/pom.xml`, `examples/pac4j/pom.xml` and `verification/metrics/pom.xml`.
    - Run `python3 .github/scripts/hello-config-smoke.py examples/hello-coilbase/target/hello-coilbase.jar`
      against the packaged Hello application.
    - Set `STATLITE_BIN` to the StatLite executable and run
@@ -53,7 +53,7 @@ for compact Maven output; use `mvn` in its place if unavailable.
    Run the [Hello Native Image smoke procedure](../.github/workflows/native-smoke.yml),
    including the agent-assisted JVM smoke, native compilation, and executable
    HTTP smoke. Record Java versions, test counts, and evidence for the candidate.
-   Retain and verify the seven release artifacts from the tested build. The
+   Retain and verify the ten release artifacts from the tested build. The
    standalone consumer script stages a separate build.
 3. Commit the release source and documentation and push the commit. Wait for
    [CI](../.github/workflows/ci.yml) and
@@ -61,9 +61,9 @@ for compact Maven output; use `mvn` in its place if unavailable.
    that exact commit. Record both workflow runs before tagging it. Create a
    GitHub release in `PVRLabs/coilbase` with the release notes.
    Mark preview versions as prereleases.
-   Upload these seven files, using the chosen version in every filename:
+   Upload these ten files, using the chosen version in every filename:
    `coilbase-parent-VERSION.pom`, and the POM, JAR and sources JAR for each of
-   `coilbase-core` and `coilbase-jex`. Copy original project POMs to the matching
+   `coilbase-core`, `coilbase-jex` and `coilbase-jex-pac4j`. Copy original project POMs to the matching
    release filenames; retain the bytes of all tested artifacts.
 4. Compare each uploaded asset's SHA-256 digest with the local file. Never replace
    assets or reuse a published version. Fixes require a new version.
@@ -71,7 +71,7 @@ for compact Maven output; use `mvn` in its place if unavailable.
    checkout. Start a submission branch from current `main`. Add one pointer per
    asset at `artifacts/xyz/pvrlabs/ARTIFACT/VERSION/FILENAME.url`. Each pointer
    contains the public GitHub release download URL and its SHA-256 digest on
-   separate lines. Include the parent POM and both module POMs.
+   separate lines. Include the parent POM and all three module POMs.
 6. Open a PR linking the source release and identifying the Apache-2.0 license.
    Review coordinates, required assets, provenance and digests, then merge.
    Submission PRs contain pointers only; do not edit `published.json` there.
