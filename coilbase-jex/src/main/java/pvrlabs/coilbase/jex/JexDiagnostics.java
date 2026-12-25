@@ -71,14 +71,14 @@ final class JexDiagnostics {
             ctx.attribute(JexMonitoring.MONITORED_REQUEST, Boolean.FALSE);
             ctx.header("Cache-Control", "no-store");
             String name = ctx.pathParam("name");
-            var current = snapshot();
             if ("all".equals(name)) {
                 var output = new StringBuilder();
-                current.forEach((key, supplier) -> output.append("== ").append(key).append(" ==\n")
+                snapshot().forEach((key, supplier) -> output.append("== ").append(key).append(" ==\n")
                         .append(read(supplier)).append("\n\n"));
                 ctx.text(output.toString());
             } else {
-                var supplier = current.get(name);
+                var supplier = builtIns.get(name);
+                if (supplier == null) supplier = registry.snapshot().get(name);
                 if (supplier == null) ctx.status(404).text("Unknown diagnostic");
                 else ctx.text(read(supplier));
             }
