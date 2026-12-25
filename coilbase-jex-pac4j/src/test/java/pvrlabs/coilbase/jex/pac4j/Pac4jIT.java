@@ -65,10 +65,11 @@ class Pac4jIT {
 
     @AfterEach
     void stop() {
-        if (server != null) {
-            server.shutdown();
+        try (http) {
+            if (server != null) {
+                server.shutdown();
+            }
         }
-        http.close();
     }
 
     @Test
