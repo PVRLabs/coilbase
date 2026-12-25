@@ -18,7 +18,6 @@ import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicLong;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
-import org.junit.jupiter.api.Disabled;
 import org.junit.jupiter.api.Test;
 import org.pac4j.core.credentials.Credentials;
 import org.pac4j.core.credentials.TokenCredentials;
@@ -128,19 +127,18 @@ class Pac4jIT {
         assertEquals(204, http.send(change, HttpResponse.BodyHandlers.ofString()).statusCode());
     }
 
+    // Test authentication rejection, not upstream request-size enforcement
+    // or HTTP 413 delivery. See PVRLabs/coilbase#18.
     @Test
-    @Disabled("Jex 3.7 can reset the connection before the 413 body arrives (PVRLabs/coilbase#18)")
-    void rejectsFormBodiesBeyondTheDefaultJexRequestLimit() throws Exception {
+    void rejectsMalformedFormBeforeAuthentication() throws Exception {
         var page = send("/login", null, null, null, null);
         String anonymous = cookie(page);
         beforeAuthentication = () -> fail("Rejected forms must not reach the authenticator");
-        String oversized = FORM + "&padding=" + "x".repeat(1_000_000);
-        assertEquals(413, send("/login", oversized, anonymous, page.body(), null).statusCode());
 
-        var chunked = request("/login", FORM, anonymous, page.body(), null)
-            .POST(HttpRequest.BodyPublishers.fromPublisher(HttpRequest.BodyPublishers.ofString(FORM)))
-            .build();
-        assertEquals(413, http.send(chunked, HttpResponse.BodyHandlers.ofString()).statusCode());
+        var response = send("/login", FORM + "&extra=%ZZ", anonymous, page.body(), null);
+        assertEquals(400, response.statusCode());
+        assertTrue(response.headers().allValues("Set-Cookie").isEmpty());
+        assertEquals(401, send("/me", null, anonymous, null, null).statusCode());
     }
 
     @Test
