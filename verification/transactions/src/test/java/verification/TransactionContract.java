@@ -12,6 +12,8 @@ import java.util.concurrent.*;
 import org.jdbi.v3.core.statement.UnableToExecuteStatementException;
 import org.junit.jupiter.api.*;
 import org.junit.jupiter.api.function.Executable;
+import org.junit.jupiter.api.parallel.Execution;
+import org.junit.jupiter.api.parallel.ExecutionMode;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.EnumSource;
 import org.junit.jupiter.params.provider.ValueSource;
@@ -23,6 +25,7 @@ import pvrlabs.coilbase.RollbackOnlyException;
 
 @Testcontainers
 @TestInstance(TestInstance.Lifecycle.PER_CLASS)
+@Execution(ExecutionMode.SAME_THREAD)
 abstract class TransactionContract {
     private final JdbcDatabaseContainer<?> database;
     private final String sessionQuery;
@@ -220,14 +223,17 @@ abstract class TransactionContract {
         }
     }
 
-    @ParameterizedTest @ValueSource(booleans = {false, true})
-    void independentTransactions(boolean commit) throws Exception {
+    enum ConcurrentOutcome { COMMIT, OUTER_ROLLBACK, WORKER_FAILURE }
+
+    @ParameterizedTest @EnumSource(ConcurrentOutcome.class)
+    void independentTransactions(ConcurrentOutcome outcome) throws Exception {
         try (var source = newPool(2)) {
             var context = RepositoryContext.create(source);
             var rows = new Rows(context, "orders");
             var worker = Executors.newSingleThreadExecutor();
+            var workerFailure = new IllegalStateException("worker failed after insert");
             try {
-                context.useTransaction(a -> {
+                Executable outer = () -> context.useTransaction(a -> {
                     long first = context.query(sessionQuery, q -> q.mapTo(Long.class).one());
                     rows.add(1);
                     var second = worker.submit(() -> context.transactional(() -> {
@@ -235,6 +241,7 @@ abstract class TransactionContract {
                         assertNotEquals(first, other);
                         assertEquals(List.of(), rows.ids());
                         rows.add(2);
+                        if (outcome == ConcurrentOutcome.WORKER_FAILURE) throw workerFailure;
                     }));
                     try {
                         second.get(10, TimeUnit.SECONDS);
@@ -242,16 +249,25 @@ abstract class TransactionContract {
                         second.cancel(true);
                     }
                     assertEquals(List.of(1, 2), rows.ids());
-                    if (!commit) throw new Abort();
+                    if (outcome == ConcurrentOutcome.OUTER_ROLLBACK) throw new Abort();
                 });
-                assertTrue(commit);
-            } catch (Abort expected) {
-                assertFalse(commit);
+                switch (outcome) {
+                    case COMMIT -> assertDoesNotThrow(outer);
+                    case OUTER_ROLLBACK -> assertThrows(Abort.class, outer);
+                    case WORKER_FAILURE -> assertSame(workerFailure,
+                            assertThrows(ExecutionException.class, outer).getCause());
+                }
             } finally {
                 worker.shutdownNow();
-                assertTrue(worker.awaitTermination(20, TimeUnit.SECONDS));
+                assertTrue(worker.awaitTermination(20, TimeUnit.SECONDS), "worker did not terminate");
             }
-            assertEquals(commit ? List.of(1, 2) : List.of(2), rows.ids());
+            assertEquals(0, source.getHikariPoolMXBean().getActiveConnections());
+            List<Integer> expected = switch (outcome) {
+                case COMMIT -> List.of(1, 2);
+                case OUTER_ROLLBACK -> List.of(2);
+                case WORKER_FAILURE -> List.of();
+            };
+            assertEquals(expected, rows.ids());
         }
     }
 }
