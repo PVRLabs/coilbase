@@ -27,8 +27,12 @@ case below illustrates why continuing with more SQL is unsafe across engines.
 
 ## Verification matrix
 
-Local Colima results on Java 21 with HikariCP 5.1.0 and the development checkout
-of Core 0.4.1-SNAPSHOT. Each engine ran 11 cases with no skips.
+[CI run 109](https://github.com/PVRLabs/coilbase/actions/runs/51878468852)
+verified [0164b33](https://github.com/PVRLabs/coilbase/commit/0164b33f653e6903fed58a5d0834ece8c377360a)
+on Java 21 with HikariCP 5.1.0 and Core 0.4.1-SNAPSHOT.
+[PostgreSQL](https://github.com/PVRLabs/coilbase/actions/runs/51878468852/job/160391961162)
+and [MariaDB](https://github.com/PVRLabs/coilbase/actions/runs/51878468852/job/160391961243)
+each passed 11 cases with no skips. Local Colima runs on Java 21 matched.
 
 | Scenario | PostgreSQL 17.11 · JDBC 42.7.13 | MariaDB 11.8.8 · JDBC 3.5.7 · InnoDB |
 | --- | --- | --- |
