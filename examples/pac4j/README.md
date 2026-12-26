@@ -52,10 +52,16 @@ authentication comparison.
 ## Read the code
 
 - [TaskTrackerApplication](src/main/java/example/TaskTrackerApplication.java)
-  reads settings with `ConfigProperties`, starts through
-  `CoilBaseJexApplication`, and wires the datasource, repositories and pac4j
-  clients explicitly. It registers the generated Avaje HTTP routes and
-  scopes the browser and Bearer filters to their protected paths.
+  starts the application and registers the generated Avaje HTTP routes.
+  Read the filters next to those routes to see which paths require a browser
+  session and which require a Bearer token.
+- [TaskConfiguration](src/main/java/example/TaskConfiguration.java) reads
+  settings with `ConfigProperties` before startup. CoilBase owns the Hikari
+  pool and supplies the database context. The application calls `create(db)`
+  once to seed the demo accounts and assemble the service and pac4j handlers.
+  [TaskComponents](src/main/java/example/TaskComponents.java) holds these
+  shared instances. The login controller and browser filter use the same
+  session store.
 - [UserRepository](src/main/java/example/UserRepository.java) uses a
   bound Jdbi query to look up accounts.
   [TaskAuthentication](src/main/java/example/TaskAuthentication.java) verifies
@@ -65,12 +71,15 @@ authentication comparison.
   browser endpoints with Avaje HTTP annotations.
   [TaskApiController](src/main/java/example/TaskApiController.java) defines
   the separate REST routes. Both controllers derive the owner ID from the
-  authenticated request profile.
+  authenticated request profile and pass it to the same
+  [TaskService](src/main/java/example/TaskService.java). The service trims
+  and validates new titles and handles listing and completing tasks.
 - [TaskRepository](src/main/java/example/TaskRepository.java) scopes reads and
   updates by owner ID. Completion returns 404 when the task is missing or
   belongs to another account.
 
 Run `mvn -f examples/pac4j/pom.xml verify` to exercise the browser and API
-flows against the real application and an embedded database. The smoke test
-also checks that the static pages and assets are served, that private JSON
+flows against the real application and an embedded database. [TaskTrackerTest](src/test/java/example/TaskTrackerTest.java)
+overrides only `bearerAuthenticator` to simulate a revoked token and checks
+that browser login still works. It also checks that the static pages and assets are served, that private JSON
 requires a session, and that the API rejects cross-account writes.

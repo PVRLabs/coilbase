@@ -9,9 +9,9 @@ import java.util.List;
 /** Exposes the task operations used by Bearer clients. */
 @Controller("/api/tasks")
 public final class TaskApiController {
-    private final TaskRepository tasks;
+    private final TaskService tasks;
 
-    public TaskApiController(TaskRepository tasks) {
+    public TaskApiController(TaskService tasks) {
         this.tasks = tasks;
     }
 

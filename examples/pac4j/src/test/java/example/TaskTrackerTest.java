@@ -11,20 +11,46 @@ import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
 import java.time.Duration;
 import java.util.Map;
+import java.util.Optional;
 import org.junit.jupiter.api.Test;
+import org.pac4j.core.credentials.authenticator.Authenticator;
 import pvrlabs.coilbase.ConfigProperties;
 
 class TaskTrackerTest {
     private static final ObjectMapper JSON = new ObjectMapper();
-    @Test
-    void browserAndApiUsersCanOnlyWorkOnTheirOwnTasks() throws Exception {
-        var config = TaskTrackerApplication.Config.load(new ConfigProperties(Map.of(
+
+    private static ConfigProperties properties() {
+        return new ConfigProperties(Map.of(
             "tasks.http.port", "0",
             "tasks.origin", "https://localhost",
             "tasks.alice.password", "alice-test-password",
             "tasks.bob.password", "bob-test-password",
-            "tasks.api.token", "alice-test-api-token")));
-        var server = new TaskTrackerApplication(config).enableStaticResources().start(config.port());
+            "tasks.api.token", "alice-test-api-token"));
+    }
+
+    @Test
+    void revokedApiTokenLeavesBrowserLoginAvailable() throws Exception {
+        var config = new TaskConfiguration(properties()) {
+            @Override
+            protected Authenticator bearerAuthenticator(TaskAuthentication authentication) {
+                return (context, credentials) -> Optional.empty();
+            }
+        };
+        var server = new TaskTrackerApplication(config).start(config.port());
+        try (var http = HttpClient.newHttpClient()) {
+            var client = new Client(http, "http://127.0.0.1:" + server.port());
+            assertEquals(401, client.send("/api/tasks", null, null, null, "alice-test-api-token").statusCode());
+            String alice = client.login("alice", "alice-test-password");
+            assertEquals("alice", client.account(alice).username());
+        } finally {
+            server.shutdown();
+        }
+    }
+
+    @Test
+    void browserAndApiUsersCanOnlyWorkOnTheirOwnTasks() throws Exception {
+        var config = new TaskConfiguration(properties());
+        var server = new TaskTrackerApplication(config).start(config.port());
         try (var http = HttpClient.newHttpClient()) {
             var client = new Client(http, "http://127.0.0.1:" + server.port());
             assertStaticResources(client);
@@ -46,14 +72,20 @@ class TaskTrackerTest {
             assertEquals(1, bobAccount.tasks().size());
             String bobTask = "/tasks/" + bobAccount.tasks().getFirst().id() + "/complete";
 
-            String newTask = "{\"title\":\"Pick up supplies\"}";
+            String newTask = "{\"title\":\"  Pick up supplies  \"}";
             assertEquals(403, client.send("/tasks", newTask, alice, null, null).statusCode());
             assertEquals(404, client.send(bobTask, "", alice, aliceAccount.csrfToken(), null).statusCode());
+            for (String title : new String[] {"   ", "x".repeat(161)}) {
+                String invalid = JSON.writeValueAsString(new TaskController.NewTask(title));
+                assertEquals(400, client.send("/tasks", invalid, alice, aliceAccount.csrfToken(), null).statusCode());
+            }
             assertEquals(204, client.send("/tasks", newTask, alice, aliceAccount.csrfToken(), null).statusCode());
 
             var api = client.send("/api/tasks", null, null, null, "alice-test-api-token");
             assertEquals(200, api.statusCode());
-            assertTrue(api.body().contains("Pick up supplies"));
+            var tasks = JSON.readValue(api.body(), TaskRepository.Task[].class);
+            assertEquals(2, tasks.length);
+            assertEquals("Pick up supplies", tasks[1].title());
             assertFalse(api.body().contains("Send the meeting notes"));
             assertEquals(404, client.send("/api" + bobTask, "", null, null, "alice-test-api-token").statusCode());
             assertEquals(204, client.send(bobTask, "", bob, bobAccount.csrfToken(), null).statusCode());

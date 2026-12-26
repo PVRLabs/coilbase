@@ -11,10 +11,10 @@ import pvrlabs.coilbase.jex.pac4j.Pac4jBrowser;
 /** Serves login and the browser task tracker API. */
 @Controller
 public final class TaskController {
-    private final TaskRepository tasks;
+    private final TaskService tasks;
     private final Pac4jBrowser browser;
 
-    public TaskController(TaskRepository tasks, Pac4jBrowser browser) {
+    public TaskController(TaskService tasks, Pac4jBrowser browser) {
         this.tasks = tasks;
         this.browser = browser;
     }
@@ -47,12 +47,10 @@ public final class TaskController {
 
     @Post("/tasks")
     public void addTask(Context context, NewTask input) {
-        String title = input == null || input.title() == null ? "" : input.title().strip();
-        if (title.isEmpty() || title.length() > 160) {
-            context.status(400).text("Enter a task title of 1 to 160 characters.");
+        if (!tasks.add(TaskAuthentication.owner(context), input == null ? null : input.title())) {
+            context.status(400).text("Enter a task title of 1 to " + TaskService.MAX_TITLE_LENGTH + " characters.");
             return;
         }
-        tasks.insert(TaskAuthentication.owner(context), title);
         context.writeEmpty(204);
     }
 
