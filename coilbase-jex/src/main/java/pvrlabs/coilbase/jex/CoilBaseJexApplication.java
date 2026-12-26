@@ -7,8 +7,10 @@ import io.avaje.jex.http.HttpStatus;
 import io.avaje.jex.http.NotFoundException;
 import io.avaje.jex.core.json.JacksonJsonService;
 import io.avaje.jex.spi.JsonService;
+import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.IdentityHashMap;
+import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Objects;
@@ -31,7 +33,8 @@ import pvrlabs.coilbase.diagnostics.Diagnostics;
  *   <li>{@link #registerRoutes(Jex)}: the application builds its services and registers controllers;</li>
  *   <li>install static resources if enabled via {@link #enableStaticResources()};</li>
  *   <li>register shutdown cleanup of the datasource this class owns;</li>
- *   <li>start Jex, then schedule database checks if enabled. If scheduling fails, stop Jex.</li>
+ *   <li>notify startup listeners, start Jex, schedule database checks if enabled, then notify
+ *       startup listeners that HTTP has started.</li>
  * </ol>
  *
  * <p>Explicit Java only: no container, scanning or auto-configuration. Subclasses may still use Jex directly
@@ -48,7 +51,9 @@ public abstract class CoilBaseJexApplication {
     private static final ErrorResponse BAD_REQUEST = new ErrorResponse(400, "bad_request");
     private static final ErrorResponse NOT_FOUND = new ErrorResponse(404, "not_found");
     private final Map<Class<? extends Exception>, ErrorResponse> errorMappings = new HashMap<>();
-    private final AtomicBoolean started = new AtomicBoolean();
+    private final Object startupLock = new Object();
+    private List<StartupListener> startupListeners;
+    private boolean started;
     private final AtomicBoolean closed = new AtomicBoolean();
     private DataSource dataSource;
     private RepositoryContext db;
@@ -61,20 +66,25 @@ public abstract class CoilBaseJexApplication {
     private boolean bannerEnabled = true;
 
     private void requireNotStarted() {
-        if (started.get()) throw new IllegalStateException("Application already started");
+        if (started) throw new IllegalStateException("Application already started");
+    }
+
+    private void configureBeforeStart(Runnable change) {
+        synchronized (startupLock) {
+            requireNotStarted();
+            change.run();
+        }
     }
 
     /** Disables the startup banner. Call before starting the application. */
     public final CoilBaseJexApplication disableBanner() {
-        requireNotStarted();
-        bannerEnabled = false;
+        configureBeforeStart(() -> bannerEnabled = false);
         return this;
     }
 
     /** Enables process-local StatLite metrics. Call before starting the application. */
     public final CoilBaseJexApplication enableMonitoring() {
-        requireNotStarted();
-        monitoringEnabled = true;
+        configureBeforeStart(() -> monitoringEnabled = true);
         return this;
     }
 
@@ -86,18 +96,34 @@ public abstract class CoilBaseJexApplication {
         }
     }
 
-    /** Enable once before startup. Protect /diagnostics and its subpaths with application access controls. */
+    /** Enable once before startup. Choose Basic authentication or explicitly opt out before startup. */
     public final Diagnostics enableDiagnostics() {
-        requireNotStarted();
-        if (diagnostics != null) throw new IllegalStateException("Diagnostics already enabled");
-        diagnostics = new JexDiagnostics(this::requireNotStarted, getClass(), diagnosticRegistry());
-        return diagnostics.settings();
+        synchronized (startupLock) {
+            requireNotStarted();
+            if (diagnostics != null) throw new IllegalStateException("Diagnostics already enabled");
+            diagnostics = new JexDiagnostics(this::configureBeforeStart, getClass(), diagnosticRegistry());
+            return diagnostics.settings();
+        }
     }
 
     /** Enables classpath:/static/ resources at the HTTP root. Call before starting the application. */
     public final CoilBaseJexApplication enableStaticResources() {
-        requireNotStarted();
-        staticResourcesEnabled = true;
+        configureBeforeStart(() -> staticResourcesEnabled = true);
+        return this;
+    }
+
+    /**
+     * Registers a startup listener. Listeners run in registration order for each phase.
+     * @throws NullPointerException if the listener is null
+     * @throws IllegalStateException if startup was already attempted
+     */
+    public final CoilBaseJexApplication addStartupListener(StartupListener listener) {
+        Objects.requireNonNull(listener, "listener");
+        synchronized (startupLock) {
+            requireNotStarted();
+            if (startupListeners == null) startupListeners = new ArrayList<>();
+            startupListeners.add(listener);
+        }
         return this;
     }
 
@@ -121,9 +147,18 @@ public abstract class CoilBaseJexApplication {
      * @throws IllegalStateException if startup was already attempted
      */
     public final Jex.Server start(int port) {
-        if (!started.compareAndSet(false, true)) throw new IllegalStateException("Application already started");
+        JexDiagnostics startupDiagnostics;
+        List<StartupListener> listeners;
+        synchronized (startupLock) {
+            requireNotStarted();
+            started = true;
+            startupDiagnostics = diagnostics;
+            listeners = startupListeners;
+            startupListeners = null;
+        }
         Jex.Server server = null;
         try {
+            if (startupDiagnostics != null) startupDiagnostics.validate();
             if (bannerEnabled) {
                 var version = CoilBaseJexApplication.class.getPackage().getImplementationVersion();
                 System.out.println("()\\()\\() CoilBase" + (version == null ? "" : " " + version)
@@ -143,14 +178,20 @@ public abstract class CoilBaseJexApplication {
             installDefaultErrorHandling(jex);
             configureErrorHandling(jex);
             registerRoutes(jex);
-            if (diagnostics != null) diagnostics.install(jex, dataSource, monitoring);
+            if (startupDiagnostics != null) startupDiagnostics.install(jex, dataSource, monitoring);
             if (staticResourcesEnabled) JexStaticResources.install(jex);
             if (monitoring != null) monitoring.instrumentUnmatchedRequests(jex);
 
             jex.port(port);
             jex.lifecycle().onShutdown(this::closeOwnedResources);
+            if (listeners != null) {
+                for (var listener : listeners) listener.beforeStart();
+            }
             server = jex.start();
             if (monitoring != null) monitoring.startDatabaseChecks();
+            if (listeners != null) {
+                for (var listener : listeners) listener.afterStart();
+            }
             return server;
         } catch (RuntimeException | Error failure) {
             if (server != null) {

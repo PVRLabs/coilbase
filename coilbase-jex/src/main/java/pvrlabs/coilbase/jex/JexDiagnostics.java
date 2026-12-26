@@ -1,6 +1,7 @@
 package pvrlabs.coilbase.jex;
 
 import io.avaje.jex.Jex;
+import io.avaje.jex.http.ExchangeHandler;
 import java.lang.management.ManagementFactory;
 import java.lang.management.MemoryUsage;
 import java.time.Instant;
@@ -8,6 +9,7 @@ import java.time.ZoneId;
 import java.util.Map;
 import java.util.Objects;
 import java.util.TreeMap;
+import java.util.function.Consumer;
 import java.util.function.Supplier;
 import javax.sql.DataSource;
 import pvrlabs.coilbase.diagnostics.Diagnostics;
@@ -19,9 +21,9 @@ final class JexDiagnostics {
     private final DiagnosticRegistry registry;
     private final Settings settings;
 
-    JexDiagnostics(Runnable requireNotStarted, Class<?> application, DiagnosticRegistry registry) {
+    JexDiagnostics(Consumer<Runnable> configureBeforeStart, Class<?> application, DiagnosticRegistry registry) {
         this.registry = registry;
-        settings = new Settings(requireNotStarted);
+        settings = new Settings(configureBeforeStart);
         String name = application.getSimpleName();
         String version = Objects.toString(application.getPackage().getImplementationVersion(), "unknown");
         add("application", () -> "name=" + name + "\nversion=" + version
@@ -49,6 +51,12 @@ final class JexDiagnostics {
         }
     }
 
+    void validate() {
+        if (!settings.authSelected) {
+            throw new IllegalStateException("Diagnostics enabled. Call basicAuth(username, password) or basicAuthDisabled() before startup.");
+        }
+    }
+
     void install(Jex jex, DataSource source, JexMonitoring monitoring) {
         if (settings.memoryEnabled) {
             add("memory", () -> memory(ManagementFactory.getMemoryMXBean().getHeapMemoryUsage()));
@@ -60,16 +68,12 @@ final class JexDiagnostics {
             add("database-health", () -> "cachedStatus="
                     + Objects.toString(monitoring.cachedDatabaseStatus(), "unavailable"));
         }
-        jex.get(PATH, ctx -> {
-            ctx.attribute(JexMonitoring.MONITORED_REQUEST, Boolean.FALSE);
-            ctx.header("Cache-Control", "no-store");
+        register(jex, PATH, ctx -> {
             var index = new StringBuilder();
             snapshot().keySet().forEach(name -> index.append(PATH).append('/').append(name).append('\n'));
             ctx.text(index.append(PATH).append("/all\n").toString());
         });
-        jex.get(PATH + "/{name}", ctx -> {
-            ctx.attribute(JexMonitoring.MONITORED_REQUEST, Boolean.FALSE);
-            ctx.header("Cache-Control", "no-store");
+        register(jex, PATH + "/{name}", ctx -> {
             String name = ctx.pathParam("name");
             var current = snapshot();
             if ("all".equals(name)) {
@@ -81,6 +85,17 @@ final class JexDiagnostics {
                 var supplier = current.get(name);
                 if (supplier == null) ctx.status(404).text("Unknown diagnostic");
                 else ctx.text(read(supplier));
+            }
+        });
+    }
+
+    private void register(Jex jex, String path, ExchangeHandler handler) {
+        var auth = settings.auth;
+        jex.get(path, ctx -> {
+            ctx.attribute(JexMonitoring.MONITORED_REQUEST, Boolean.FALSE);
+            ctx.header("Cache-Control", "no-store");
+            if (auth == null || auth.authorize(ctx)) {
+                handler.handle(ctx);
             }
         });
     }
@@ -100,33 +115,55 @@ final class JexDiagnostics {
     }
 
     private static final class Settings implements Diagnostics {
-        private final Runnable requireNotStarted;
+        private final Consumer<Runnable> configureBeforeStart;
+        private BasicAuth auth;
+        private boolean authSelected;
         private boolean memoryEnabled = true;
         private boolean databaseHealthEnabled = true;
         private boolean databasePoolEnabled = true;
 
-        private Settings(Runnable requireNotStarted) {
-            this.requireNotStarted = requireNotStarted;
+        private Settings(Consumer<Runnable> configureBeforeStart) {
+            this.configureBeforeStart = configureBeforeStart;
+        }
+
+        @Override
+        public Diagnostics basicAuth(String username, String password) {
+            configureBeforeStart.accept(() -> {
+                requireAuthChoice();
+                auth = new BasicAuth("diagnostics", username, password);
+                authSelected = true;
+            });
+            return this;
+        }
+
+        @Override
+        public Diagnostics basicAuthDisabled() {
+            configureBeforeStart.accept(() -> {
+                requireAuthChoice();
+                authSelected = true;
+            });
+            return this;
+        }
+
+        private void requireAuthChoice() {
+            if (authSelected) throw new IllegalStateException("Diagnostics authentication already configured");
         }
 
         @Override
         public Diagnostics memoryEnabled(boolean enabled) {
-            requireNotStarted.run();
-            memoryEnabled = enabled;
+            configureBeforeStart.accept(() -> memoryEnabled = enabled);
             return this;
         }
 
         @Override
         public Diagnostics databaseHealthEnabled(boolean enabled) {
-            requireNotStarted.run();
-            databaseHealthEnabled = enabled;
+            configureBeforeStart.accept(() -> databaseHealthEnabled = enabled);
             return this;
         }
 
         @Override
         public Diagnostics databasePoolEnabled(boolean enabled) {
-            requireNotStarted.run();
-            databasePoolEnabled = enabled;
+            configureBeforeStart.accept(() -> databasePoolEnabled = enabled);
             return this;
         }
     }

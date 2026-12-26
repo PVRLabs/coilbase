@@ -1,5 +1,25 @@
 # CoilBase 0.4.0
 
+## Upcoming changes
+
+### Jex startup listeners
+
+**Availability:** Unreleased (0.4.1-SNAPSHOT).
+
+Register a `StartupListener` with `addStartupListener(...)` to run callbacks
+before or after Jex starts. Callbacks run in registration order within each
+phase, and a callback failure aborts startup. See
+[HTTP startup listeners](README.md#http-startup-listeners) for cleanup behavior.
+
+### Diagnostics authentication
+
+**Availability:** Unreleased (0.4.1-SNAPSHOT).
+
+Enabled diagnostics require an explicit startup choice. Add
+`.basicAuth(username, password)` to `enableDiagnostics()`, or use
+`.basicAuthDisabled()` when existing access controls protect all diagnostic
+routes. See [runtime diagnostics](docs/runtime-diagnostics.md#configure-diagnostics-authentication).
+
 ## Breaking change to experimental diagnostics
 
 The `coilbase-jex` module now exposes two experimental types in

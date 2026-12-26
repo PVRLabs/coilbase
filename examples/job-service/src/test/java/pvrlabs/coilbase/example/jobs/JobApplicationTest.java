@@ -23,6 +23,8 @@ import org.junit.jupiter.api.Test;
 import pvrlabs.coilbase.ConfigProperties;
 
 class JobApplicationTest {
+    private static final String BASIC = "Basic dGVzdC1vcDp0ZXN0LXBhc3M=";
+    private static final String BEARER = "Bearer test";
     private String base;
     private final HttpClient client = HttpClient.newHttpClient();
 
@@ -33,13 +35,21 @@ class JobApplicationTest {
 
     @Test
     void protectedBatchContinuesAfterInvalidAmount() throws Exception {
-        var server = application(true, 2).launch(0);
+        var server = application(true, 2).start(0);
         base = "http://127.0.0.1:" + server.port();
         try {
             for (String path : new String[]{"/diagnostics", "/diagnostics/all", "/diagnostics/jobs", "/diagnostics/database-pool",
                     "/worker/resume", "/statlite/metrics"}) {
-                assertEquals(403, request(path, false).statusCode(), path);
+                boolean diagnostic = path.startsWith("/diagnostics");
+                String challenge = diagnostic ? "Basic realm=\"diagnostics\", charset=\"UTF-8\"" : "Bearer";
+                for (String denied : new String[]{null, "Bearer wrong", diagnostic ? BEARER : BASIC}) {
+                    var response = request(path, denied);
+                    assertEquals(401, response.statusCode(), path);
+                    assertEquals(challenge, response.headers().firstValue("WWW-Authenticate").orElseThrow());
+                    assertEquals("", response.body());
+                }
             }
+            assertEquals(200, request("/health", false).statusCode());
             assertEquals(200, request("/statlite/metrics", true).statusCode());
             assertTrue(request("/diagnostics", true).body().contains("/diagnostics/database-pool\n"));
             assertTrue(request("/diagnostics/database-pool", true).body().startsWith("provider=HikariCP\nstatus=running\n"));
@@ -56,7 +66,7 @@ class JobApplicationTest {
 
     @Test
     void normalBatchFinishesAutomatically() throws Exception {
-        var server = application(false, 0).launch(0);
+        var server = application(false, 0).start(0);
         base = "http://127.0.0.1:" + server.port();
         try {
             assertEquals("worker=done\npending=0\ncompleted=6\nfailed=0\nlastFailure=none", finished());
@@ -67,7 +77,7 @@ class JobApplicationTest {
 
     @Test
     void shutdownReleasesPausedWorker() {
-        var server = application(true, 0).launch(0);
+        var server = application(true, 0).start(0);
         assertTimeoutPreemptively(Duration.ofSeconds(5), server::shutdown);
     }
 
@@ -101,7 +111,7 @@ class JobApplicationTest {
                 }));
             }
         };
-        var server = app.launch(0);
+        var server = app.start(0);
         try {
             assertTrue(updated.await(5, SECONDS));
             var shutdown = CompletableFuture.runAsync(server::shutdown);
@@ -138,7 +148,8 @@ class JobApplicationTest {
         return new ConfigProperties(Map.of(
                 "jobs.token", "test", "jobs.paused", Boolean.toString(paused),
                 "jobs.invalid", Integer.toString(invalid), "jobs.intervalMillis", "5",
-                "jobs.diagnostics", "true"));
+                "jobs.diagnostics", "true", "jobs.diagnostics.username", "test-op",
+                "jobs.diagnostics.password", "test-pass"));
     }
 
     private String finished() throws Exception {
@@ -155,8 +166,12 @@ class JobApplicationTest {
     }
 
     private HttpResponse<String> request(String path, boolean authorized) throws IOException, InterruptedException {
+        return request(path, authorized ? (path.startsWith("/diagnostics") ? BASIC : BEARER) : null);
+    }
+
+    private HttpResponse<String> request(String path, String authorization) throws IOException, InterruptedException {
         var builder = HttpRequest.newBuilder(URI.create(base + path)).timeout(Duration.ofSeconds(3));
-        if (authorized) builder.header("Authorization", "Bearer test");
+        if (authorization != null) builder.header("Authorization", authorization);
         if (path.equals("/worker/resume")) builder.POST(HttpRequest.BodyPublishers.noBody());
         return client.send(builder.build(), HttpResponse.BodyHandlers.ofString());
     }

@@ -7,6 +7,8 @@
  *
  * <p>Call {@link pvrlabs.coilbase.jex.CoilBaseJexApplication#enableDiagnostics()}
  * before startup to configure {@link pvrlabs.coilbase.diagnostics.Diagnostics}.
+ * Choose built-in Basic authentication or explicitly opt out when application
+ * access controls cover every diagnostic route.
  * Components can register custom snapshots through
  * {@link pvrlabs.coilbase.diagnostics.DiagnosticRegistry#register(String, java.util.function.Supplier)}.
  * Each application owns its registry and accepts registrations before and after startup.

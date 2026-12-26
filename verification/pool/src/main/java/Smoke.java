@@ -15,7 +15,7 @@ class Smoke extends CoilBaseJexApplication implements AutoCloseable {
 
     Smoke(DataSource source, boolean enabled, boolean poolEnabled) {
         this.source = source;
-        if (enabled) enableDiagnostics().databasePoolEnabled(poolEnabled);
+        if (enabled) enableDiagnostics().basicAuthDisabled().databasePoolEnabled(poolEnabled);
         server = start(0);
     }
 

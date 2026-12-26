@@ -46,6 +46,14 @@ state-changing operations against cross-site request forgery.
 curl --user "$APP_USER" https://example.com/admin
 ```
 
+### Fixed-credential Basic guard
+
+**Availability:** Unreleased (0.4.1-SNAPSHOT).
+
+CoilBase Jex provides an experimental `BasicAuth` utility for a single fixed
+credential pair on explicitly protected application routes. See the
+[route example](runtime-diagnostics.md#configure-diagnostics-authentication).
+
 ## Bearer authentication with an API key
 
 A static Bearer token can serve as an API key without OAuth2, JWT or an

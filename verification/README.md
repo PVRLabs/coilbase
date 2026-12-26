@@ -57,6 +57,7 @@ Java 21 (Jex) bytecode targets. No remote artifacts were published.
 After installing the local snapshot with `mvn install`, run from the repository root:
 
 ```sh
+bash verification/pool/smoke.sh absent
 bash verification/pool/smoke.sh 5.1.0
 python3 verification/pool/snapshots.py
 # On GraalVM with native-image installed
@@ -70,6 +71,12 @@ same machine. The absent build excludes HikariCP. The 7.1.0 build serves both
 the plain H2 and pooled H2 cases. Native builds collect tracing metadata in a
 separate JVM and reuse each smoke executable for measurement. Executable sizes
 include the smoke fixture and its test paths.
+
+The absent-provider smoke also checks diagnostics authentication with synthetic
+runtime credentials. It exercises startup without a choice, explicit opt-out,
+and authenticated and denied requests. A second process uses a new password
+and verifies that the previous password is rejected. The native workflow uses
+the same no-fallback executable for both runs.
 
 The JVM isolation check uses HotSpot class initialization logging in a separate
 process with disabled, excluded and plain JDBC cases. It checks CoilBase and

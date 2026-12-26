@@ -158,6 +158,27 @@ Core depends on Jdbi, with no Jex, Jackson, Avaje HTTP, DI container or annotati
 processing requirement. The Jex module intentionally brings Jex and Jackson as
 regular transitive dependencies, including Java time support for default ISO-8601 JSON.
 
+## HTTP startup listeners
+
+**Availability:** Unreleased (0.4.1-SNAPSHOT).
+
+Register a `StartupListener` with `addStartupListener(...)` before calling
+`start()` or `start(port)`. Listeners run synchronously in registration order
+for each phase. `beforeStart()` runs after configuration, immediately before
+Jex starts. `afterStart()` runs after Jex starts and database checks are
+scheduled if enabled. HTTP requests can already arrive during `afterStart()`.
+
+A callback failure aborts startup and closes CoilBase-owned resources. Jex runs
+its shutdown callbacks only after a server has started, so those callbacks do
+not run if `beforeStart()` fails. If a `beforeStart()` listener acquires an
+application-owned resource, arrange cleanup if startup fails, including when a
+later listener throws.
+
+For resources started in `afterStart()`, register shutdown callbacks with
+Jex's `lifecycle().onShutdown(...)`. CoilBase shuts down the server if an
+`afterStart()` callback fails. The [Job Service example](examples/job-service)
+uses this pattern for its worker.
+
 ## Operations and diagnostics
 
 ### Monitoring with StatLite

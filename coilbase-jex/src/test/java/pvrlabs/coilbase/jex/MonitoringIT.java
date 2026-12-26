@@ -73,7 +73,7 @@ class MonitoringIT {
     @Test
     void freezesSettingsBeforeWiringAndKeepsMonitoringIndependent() throws Exception {
         var app = new App() {
-            final Diagnostics settings = enableDiagnostics()
+            final Diagnostics settings = enableDiagnostics().basicAuthDisabled()
                     .memoryEnabled(false).databaseHealthEnabled(false).databasePoolEnabled(false);
 
             @Override
@@ -223,7 +223,7 @@ class MonitoringIT {
                 super.registerRoutes(jex);
             }
         };
-        app.enableDiagnostics();
+        app.enableDiagnostics().basicAuthDisabled();
         server = app.enableMonitoring().start(0);
         assertTrue(initialCheck.await(5, TimeUnit.SECONDS));
         assertTrue(firstCheckAfterStartup.get(), "Database sampling must wait until Jex is ready");
@@ -271,7 +271,7 @@ class MonitoringIT {
             }
         };
         try {
-            app.enableDiagnostics();
+            app.enableDiagnostics().basicAuthDisabled();
             server = app.enableMonitoring().start(0);
             assertTrue(entered.await(5, TimeUnit.SECONDS));
             var body = mapper.readTree(get("/statlite/metrics").body());

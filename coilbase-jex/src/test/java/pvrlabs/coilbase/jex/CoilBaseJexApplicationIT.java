@@ -18,8 +18,11 @@ import java.net.http.HttpResponse;
 import java.sql.Connection;
 import java.sql.SQLException;
 import java.time.Instant;
+import java.util.ArrayList;
+import java.util.List;
 import java.util.Map;
 import java.util.concurrent.atomic.AtomicInteger;
+import java.util.concurrent.atomic.AtomicReference;
 import java.util.logging.Logger;
 import javax.sql.DataSource;
 import org.h2.jdbcx.JdbcDataSource;
@@ -99,6 +102,86 @@ class CoilBaseJexApplicationIT {
                 .method(method, body == null ? HttpRequest.BodyPublishers.noBody() : HttpRequest.BodyPublishers.ofString(body))
                 .header("Content-Type", "application/json").build();
         return CLIENT.send(request, HttpResponse.BodyHandlers.ofString());
+    }
+
+    @Test
+    void disabledFeaturesCannotBeEnabledDuringRouteRegistration() throws Exception {
+        var app = new TestApp(databaseName) {
+            @Override protected void registerRoutes(Jex jex) {
+                super.registerRoutes(jex);
+                assertThrows(IllegalStateException.class, this::enableDiagnostics);
+                assertThrows(IllegalStateException.class, this::enableMonitoring);
+            }
+        };
+        app.withDataSource = false;
+        server = app.start(0);
+        assertEquals(404, send("GET", "/diagnostics", null).statusCode());
+        assertEquals(404, send("GET", "/statlite/metrics", null).statusCode());
+    }
+
+    @Test
+    void startupListenersRunInPhaseAndRegistrationOrder() {
+        var lifecycle = new AtomicReference<AppLifecycle>();
+        var app = new TestApp(databaseName) {
+            @Override protected void registerRoutes(Jex jex) {
+                super.registerRoutes(jex);
+                lifecycle.set(jex.lifecycle());
+            }
+        };
+        var events = new ArrayList<String>();
+        assertThrows(NullPointerException.class, () -> app.addStartupListener(null));
+        app.addStartupListener(new StartupListener() {
+            @Override public void beforeStart() {
+                assertFalse(lifecycle.get().isReady());
+                events.add("before first");
+            }
+
+            @Override public void afterStart() {
+                assertTrue(lifecycle.get().isReady());
+                events.add("after first");
+            }
+        }).addStartupListener(new StartupListener() {
+            @Override public void beforeStart() { events.add("before second"); }
+            @Override public void afterStart() { events.add("after second"); }
+        });
+
+        server = app.start(0);
+        assertEquals(List.of("before first", "before second", "after first", "after second"), events);
+        assertThrows(IllegalStateException.class, () -> app.addStartupListener(new StartupListener() {}));
+    }
+
+    @Test
+    void beforeStartFailureSkipsRemainingCallbacksAndClosesDatasource() {
+        var app = new TestApp(databaseName);
+        var failure = new IllegalStateException("before start failed");
+        app.addStartupListener(new StartupListener() {
+            @Override public void beforeStart() { throw failure; }
+            @Override public void afterStart() { fail("HTTP startup failed"); }
+        }).addStartupListener(new StartupListener() {
+            @Override public void beforeStart() { fail("A previous callback failed"); }
+        });
+
+        assertSame(failure, assertThrows(IllegalStateException.class, () -> app.start(0)));
+        assertEquals(1, app.ds.closes.get());
+    }
+
+    @Test
+    void afterStartFailureShutsDownHttpAndClosesDatasource() {
+        var lifecycle = new AtomicReference<AppLifecycle>();
+        var app = new TestApp(databaseName) {
+            @Override protected void registerRoutes(Jex jex) {
+                super.registerRoutes(jex);
+                lifecycle.set(jex.lifecycle());
+            }
+        };
+        var failure = new IllegalStateException("after start failed");
+        app.addStartupListener(new StartupListener() {
+            @Override public void afterStart() { throw failure; }
+        });
+
+        assertSame(failure, assertThrows(IllegalStateException.class, () -> app.start(0)));
+        assertEquals(AppLifecycle.Status.STOPPED, lifecycle.get().status());
+        assertEquals(1, app.ds.closes.get());
     }
 
     @Test

@@ -12,8 +12,10 @@ optional = {
     "pvrlabs.coilbase.monitoring.StatLiteMetrics",
     "pvrlabs.coilbase.monitoring.DatabaseHealth",
     "pvrlabs.coilbase.jex.JexDiagnostics",
+    "pvrlabs.coilbase.jex.BasicAuth",
     "pvrlabs.coilbase.diagnostics.DiagnosticRegistry",
     "pvrlabs.coilbase.jex.JexStaticResources",
+    "pvrlabs.coilbase.jex.StartupListener",
 }
 
 def terminate(signum, frame):

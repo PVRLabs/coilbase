@@ -29,6 +29,12 @@ proxies or hidden conventions. Avoid adding abstractions or configuration option
 until a concrete use case justifies their cost. Generated code can be useful when
 its registration and behavior remain explicit.
 
+For new APIs, prefer framework-neutral names for CoilBase concepts such as
+startup listeners. Keep direct integrations explicit through host-specific
+names and native types where appropriate. Avoid adding shared base classes,
+adapters or extension points for hypothetical integrations. Apply this
+preference as APIs evolve and avoid renaming existing APIs solely for consistency.
+
 CoilBase has a deliberately narrow scope: it is not a DI container, ORM, migration
 system or universal HTTP abstraction. Evaluate additions against that scope and
 against using the underlying library directly.
@@ -83,6 +89,16 @@ dependency configuration. CI startup, size and RSS measurements are diagnostic
 references, not strict benchmarks or performance gates.
 
 ## Keep persistence and lifecycle predictable
+
+Freeze application configuration when startup begins. In CoilBase Jex this
+includes diagnostics enablement, authentication and snapshot settings, StatLite
+monitoring, static resources, startup listeners and the startup banner. Reject
+later configuration attempts with `IllegalStateException`, even if startup
+fails. Apply changes by starting a new application instance.
+
+Keep runtime operations independent of configuration. Applications can register
+diagnostic contributors while running, and enabled monitoring continues to
+collect metrics and sample database health.
 
 Keep persistence SQL-first, with explicit transaction boundaries and access to
 the underlying database APIs. Preserve the documented transaction contract,
