@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
 """Stage the complete reactor locally, then test consumers with empty Maven caches."""
+import argparse
 from pathlib import Path
 import json
 import sys
@@ -7,6 +8,11 @@ import shutil
 import subprocess
 import tempfile
 import xml.etree.ElementTree as ET
+
+parser = argparse.ArgumentParser(description=__doc__)
+parser.add_argument("--skip-producer-tests", action="store_true",
+                    help="Skip producer test execution during staging after a successful reactor build")
+args = parser.parse_args()
 
 root = Path(__file__).resolve().parents[1]
 output = root / "target" / "consumer-verification"
@@ -33,8 +39,11 @@ def execute(label, args, cwd):
 # Staging writes only to the scratch file repository, with local installation skipped.
 producer = run / "producer"
 shutil.copytree(root, producer, ignore=shutil.ignore_patterns("target", ".git"))
-execute("stage-reactor", ["clean", "deploy", "-Dmaven.install.skip=true",
-        "-DaltDeploymentRepository=verification::" + staging.as_uri()], producer)
+stage_args = ["clean", "deploy", "-Dmaven.install.skip=true",
+              "-DaltDeploymentRepository=verification::" + staging.as_uri()]
+if args.skip_producer_tests:
+    stage_args.append("-DskipTests")
+execute("stage-reactor", stage_args, producer)
 for artifact in ("coilbase-parent", "coilbase-core", "coilbase-jex"):
     assert list((staging / "xyz/pvrlabs" / artifact).rglob("*.pom")), artifact
 
