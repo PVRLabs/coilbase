@@ -51,7 +51,7 @@ distinguish pending work from failures and confirm progress across two reads.
 
 ## Configure diagnostics authentication
 
-**Availability:** Unreleased (0.4.1-SNAPSHOT).
+**Availability:** Unreleased (0.5.0-SNAPSHOT).
 
 When upgrading from 0.4.0, choose authentication whenever you enable diagnostics.
 Call exactly one of `basicAuth(username, password)` or `basicAuthDisabled()`

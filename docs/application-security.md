@@ -1,11 +1,19 @@
 # Application security with Jex
 
-Your application chooses which routes require credentials. The examples use
-Jex 3.7 from [`coilbase-jex`](../README.md#installation).
+Your application chooses which Jex routes require authentication, verifies
+credentials, and decides what each authenticated caller may do.
+
+| Use case | Approach |
+| --- | --- |
+| Fixed Basic credentials or a static Bearer token | [Built-in Jex filters](#fixed-credentials-with-jex-filters). **Availability:** Unreleased (0.5.0-SNAPSHOT). |
+| One configured credential pair for a few routes | [HTTP Basic](#http-basic-authentication) uses Jex and the JDK. |
+| A static token for a script or service | The [Bearer API key recipe](#bearer-authentication-with-an-api-key) uses Jex and the JDK. |
+| Browser login and logout with CSRF protection, or Bearer authentication with application-defined identity | The optional [pac4j module](pac4j.md) provides browser sessions and stateless Bearer route protection. The [Task Tracker](../examples/pac4j) demonstrates both alongside database-backed user lookup and task ownership. **Availability:** Unreleased (0.5.0-SNAPSHOT). |
+| OAuth2 access tokens from an identity provider | The [Nimbus recipe](oauth2.md#protect-rest-endpoints) shows JWT verification and application-owned scope checks. |
 
 ## Fixed credentials with Jex filters
 
-**Availability:** Unreleased (0.4.1-SNAPSHOT).
+**Availability:** Unreleased (0.5.0-SNAPSHOT).
 
 Use `pvrlabs.coilbase.jex.BasicAuth` for one username and password or
 `pvrlabs.coilbase.jex.BearerAuth` for one fixed API token. Both experimental
@@ -42,7 +50,9 @@ return immediately if it returns false.
 control and metrics. Diagnostics have separate [Basic credentials](runtime-diagnostics.md#configure-diagnostics-authentication).
 See [Protect routes and secrets](#protect-routes-and-secrets) before deploying.
 
-The following recipes use native Jex filters and also work on the stable release.
+The following Basic and static Bearer recipes work on the stable release.
+They use Jex 3.7 from [`coilbase-jex`](../README.md#installation) and standard Java APIs. Both leave
+`GET /public` accessible without credentials.
 
 ## HTTP Basic authentication
 

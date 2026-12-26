@@ -14,7 +14,7 @@ while it processes an invalid invoice.
 
 ## Run a batch
 
-**Availability:** Unreleased (0.4.1-SNAPSHOT).
+**Availability:** Unreleased (0.5.0-SNAPSHOT).
 
 In Bash, from the repository root with JDK 21+ and Maven, build the local libraries
 and the standalone example. Choose a dedicated password when prompted. Keep the JAR beside its generated `lib/` directory.
@@ -133,17 +133,17 @@ and six intervals. Restart to repeat any scenario.
 | JVM property | Environment | Default and meaning |
 | --- | --- | --- |
 | `app.port` | `PORT` | 8080, from 1 to 65535 |
-| `jobs.token` | `JOBS_TOKEN` | Required random Bearer token. **Availability:** Unreleased (0.4.1-SNAPSHOT). The [built-in guard](../../docs/application-security.md#fixed-credentials-with-jex-filters) validates token syntax at startup. |
+| `jobs.token` | `JOBS_TOKEN` | Required random Bearer token. **Availability:** Unreleased (0.5.0-SNAPSHOT). The [built-in guard](../../docs/application-security.md#fixed-credentials-with-jex-filters) validates token syntax at startup. |
 | `jobs.paused` | `JOBS_PAUSED` | false, true waits for POST /worker/resume |
 | `jobs.invalid` | `JOBS_INVALID` | 0 for normal input, 1–6 selects one invalid invoice |
 | `jobs.intervalMillis` | `JOBS_INTERVAL_MILLIS` | 2000, from 1 to 60000 ms before each job |
 | `jobs.diagnostics` | `JOBS_DIAGNOSTICS` | **Availability:** Since 0.4.0. Defaults to false, see [diagnostic settings](../../docs/runtime-diagnostics.md) |
-| `jobs.diagnostics.username` | `JOBS_DIAGNOSTICS_USERNAME` | **Availability:** Unreleased (0.4.1-SNAPSHOT). Required when diagnostics are enabled |
-| `jobs.diagnostics.password` | `JOBS_DIAGNOSTICS_PASSWORD` | **Availability:** Unreleased (0.4.1-SNAPSHOT). Required when diagnostics are enabled |
+| `jobs.diagnostics.username` | `JOBS_DIAGNOSTICS_USERNAME` | **Availability:** Unreleased (0.5.0-SNAPSHOT). Required when diagnostics are enabled |
+| `jobs.diagnostics.password` | `JOBS_DIAGNOSTICS_PASSWORD` | **Availability:** Unreleased (0.5.0-SNAPSHOT). Required when diagnostics are enabled |
 
 ## Wiring and lifecycle
 
-**Availability:** Unreleased (0.4.1-SNAPSHOT).
+**Availability:** Unreleased (0.5.0-SNAPSHOT).
 
 [JobApplication](src/main/java/pvrlabs/coilbase/example/jobs/JobApplication.java)
 accepts a single configuration and registers the routes and lifecycle callbacks.

@@ -71,7 +71,7 @@ the service to the controller. A local variable is enough to share an instance.
 
 ### A configuration class for a feature
 
-**Availability:** Unreleased (0.4.1-SNAPSHOT).
+**Availability:** Unreleased (0.5.0-SNAPSHOT).
 
 When a test needs to replace one dependency while keeping the rest of the
 application intact, give the feature a configuration class.

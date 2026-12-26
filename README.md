@@ -89,7 +89,7 @@ The example uses HikariCP with H2; no Docker or external database is needed.
 | If you're building… | Start here |
 | --- | --- |
 | A small HTTP application | [Hello CoilBase](examples/hello-coilbase) wires an annotated controller, service and repository directly in a few lines of Java. |
-| A background service | [Job Service](examples/job-service) processes invoices and reports progress. Its [wiring example](examples/job-service/README.md#wiring-and-lifecycle) shows how a configuration class shares dependencies and lets tests replace one. **Availability:** Unreleased (0.4.1-SNAPSHOT). |
+| A background service | [Job Service](examples/job-service) processes invoices and reports progress. Its [wiring example](examples/job-service/README.md#wiring-and-lifecycle) shows how a configuration class shares dependencies and lets tests replace one. **Availability:** Unreleased (0.5.0-SNAPSHOT). |
 | A port of a Spring application | [CoilBase PetClinic](https://github.com/ejboy/coilbase-petclinic) keeps the Spring PetClinic domain and workflows. Its [migration guide](https://github.com/ejboy/coilbase-petclinic/blob/main/docs/migration.md) explains the move from JPA to explicit SQL and service-owned transactions. |
 
 ## Installation
@@ -154,6 +154,7 @@ handles lookup, parsing, and validation.
 | --- | --- | --- |
 | `coilbase-core` | Java 17+ | `pvrlabs.coilbase`: repositories, transactions, SQL selection and optional health/metrics helpers |
 | `coilbase-jex` | Java 21+ | `pvrlabs.coilbase.jex`: `CoilBaseJexApplication` and `JexErrors` |
+| `coilbase-jex-pac4j` | Java 21+ | [Browser sessions and Bearer authentication for Jex](docs/pac4j.md). **Availability:** Unreleased (0.5.0-SNAPSHOT). |
 
 Core depends on Jdbi, with no Jex, Jackson, Avaje HTTP, DI container or annotation
 processing requirement. The Jex module intentionally brings Jex and Jackson as
@@ -182,8 +183,17 @@ snapshots. See the [runtime diagnostics guide](docs/runtime-diagnostics.md).
 
 ### Application security
 
-Use [HTTP Basic or Bearer API keys](docs/application-security.md) to protect
-selected endpoints while keeping public routes accessible.
+The [application security guide](docs/application-security.md) explains how to
+protect selected routes with dependency-free HTTP Basic or a static Bearer API key.
+
+#### Browser sessions and Bearer authentication
+
+**Availability:** Unreleased (0.5.0-SNAPSHOT).
+
+The optional `coilbase-jex-pac4j` module adds browser login, logout and CSRF
+protection, plus a separate Bearer flow for APIs. Applications supply credential
+verification and decide what each identity may do. See the [pac4j guide](docs/pac4j.md)
+and the runnable [Task Tracker](examples/pac4j).
 
 ### OAuth2 and OpenID Connect
 
@@ -241,7 +251,7 @@ host's native APIs. Plain Jdbi remains a good choice when these conventions add 
 
 For standalone consumer and parent-POM resolution checks, see
 [consumer verification](verification/README.md). Maven distribution includes the
-parent POM and both modules; applications depend only on the modules they need.
+parent POM and artifacts for each published module; applications depend only on the modules they need.
 
 ## Development
 

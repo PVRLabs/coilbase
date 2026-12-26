@@ -1,6 +1,6 @@
 # Application lifecycle listeners
 
-**Availability:** Unreleased (0.4.1-SNAPSHOT).
+**Availability:** Unreleased (0.5.0-SNAPSHOT).
 
 In a `CoilBaseJexApplication`, register an `ApplicationLifecycleListener` before calling `start()` or
 `start(port)`. Override only the callbacks you need. For example, the

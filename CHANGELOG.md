@@ -2,9 +2,17 @@
 
 ## Unreleased
 
+### Optional pac4j authentication for Jex
+
+**Availability:** Unreleased (0.5.0-SNAPSHOT).
+
+Add `coilbase-jex-pac4j` for browser login, logout, CSRF protection and
+stateless Bearer authentication. See the [pac4j guide](docs/pac4j.md)
+and [Task Tracker example](examples/pac4j).
+
 ### Jex application lifecycle listeners
 
-**Availability:** Unreleased (0.4.1-SNAPSHOT).
+**Availability:** Unreleased (0.5.0-SNAPSHOT).
 
 Register an `ApplicationLifecycleListener` with `addLifecycleListener(...)` to
 run callbacks before and after Jex starts and on shutdown. Shutdown callbacks
@@ -13,7 +21,7 @@ See [Application lifecycle listeners](docs/application-lifecycle.md).
 
 ### Fixed credentials for Jex routes
 
-**Availability:** Unreleased (0.4.1-SNAPSHOT).
+**Availability:** Unreleased (0.5.0-SNAPSHOT).
 
 Register `BasicAuth` or `BearerAuth` directly as a Jex filter on each protected
 path. Job Service now requires a token matching RFC 6750 syntax. See
@@ -21,7 +29,7 @@ path. Job Service now requires a token matching RFC 6750 syntax. See
 
 ### Diagnostics authentication
 
-**Availability:** Unreleased (0.4.1-SNAPSHOT).
+**Availability:** Unreleased (0.5.0-SNAPSHOT).
 
 Enabled diagnostics require an explicit startup choice. Add
 `.basicAuth(username, password)` to `enableDiagnostics()`, or use
