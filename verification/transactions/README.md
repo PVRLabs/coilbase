@@ -27,12 +27,12 @@ case below illustrates why continuing with more SQL is unsafe across engines.
 
 ## Verification matrix
 
-[CI run 109](https://github.com/PVRLabs/coilbase/actions/runs/51878468852)
-verified [0164b33](https://github.com/PVRLabs/coilbase/commit/0164b33f653e6903fed58a5d0834ece8c377360a)
+[CI run 111](https://github.com/PVRLabs/coilbase/actions/runs/51879007361)
+verified [4d5f48b](https://github.com/PVRLabs/coilbase/commit/4d5f48b442d6c5d10563674bab9470808bc3eb29)
 on Java 21 with HikariCP 5.1.0 and Core 0.4.1-SNAPSHOT.
-[PostgreSQL](https://github.com/PVRLabs/coilbase/actions/runs/51878468852/job/160391961162)
-and [MariaDB](https://github.com/PVRLabs/coilbase/actions/runs/51878468852/job/160391961243)
-each passed 11 cases with no skips. Local Colima runs on Java 21 matched.
+[PostgreSQL](https://github.com/PVRLabs/coilbase/actions/runs/51879007361/job/160393701368)
+and [MariaDB](https://github.com/PVRLabs/coilbase/actions/runs/51879007361/job/160393701453)
+each passed 12 cases with no skips.
 
 | Scenario | PostgreSQL 17.11 · JDBC 42.7.13 | MariaDB 11.8.8 · JDBC 3.5.7 · InnoDB |
 | --- | --- | --- |
@@ -43,6 +43,7 @@ each passed 11 cases with no skips. Local Colima runs on Java 21 matched.
 | Caught duplicate key, then read before rollback | SQLState 23505, then 25P02 | SQLState 23000, error 1062, earlier row visible |
 | Same session after commit, rollback-only or SQL failure | Baseline restored | Baseline restored |
 | Overlapping transactions at READ_COMMITTED | No dirty read, independent commit survived | No dirty read, independent commit survived |
+| Worker failure after both inserts | Both rolled back, worker stopped, connections returned | Both rolled back, worker stopped, connections returned |
 
 Both caught-key cases force rollback, verify empty tables and commit new work
 on the same session. The pool cases change isolation to REPEATABLE_READ,
