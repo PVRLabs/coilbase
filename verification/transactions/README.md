@@ -27,12 +27,12 @@ case below illustrates why continuing with more SQL is unsafe across engines.
 
 ## Verification matrix
 
-[CI run 111](https://github.com/PVRLabs/coilbase/actions/runs/51879007361)
-verified [4d5f48b](https://github.com/PVRLabs/coilbase/commit/4d5f48b442d6c5d10563674bab9470808bc3eb29)
+[CI run 113](https://github.com/PVRLabs/coilbase/actions/runs/51879323688)
+verified [64bc7c7](https://github.com/PVRLabs/coilbase/commit/64bc7c7164636ad461bf5f7f19ce1592c976e60e)
 on Java 21 with HikariCP 5.1.0 and Core 0.4.1-SNAPSHOT.
-[PostgreSQL](https://github.com/PVRLabs/coilbase/actions/runs/51879007361/job/160393701368)
-and [MariaDB](https://github.com/PVRLabs/coilbase/actions/runs/51879007361/job/160393701453)
-each passed 12 cases with no skips.
+[PostgreSQL](https://github.com/PVRLabs/coilbase/actions/runs/51879323688/job/160394742722)
+and [MariaDB](https://github.com/PVRLabs/coilbase/actions/runs/51879323688/job/160394742520)
+each passed 13 cases with no skips.
 
 | Scenario | PostgreSQL 17.11 · JDBC 42.7.13 | MariaDB 11.8.8 · JDBC 3.5.7 · InnoDB |
 | --- | --- | --- |
@@ -43,7 +43,8 @@ each passed 12 cases with no skips.
 | Caught duplicate key, then read before rollback | SQLState 23505, then 25P02 | SQLState 23000, error 1062, earlier row visible |
 | Same session after commit, rollback-only or SQL failure | Baseline restored | Baseline restored |
 | Overlapping transactions at READ_COMMITTED | No dirty read, independent commit survived | No dirty read, independent commit survived |
-| Worker failure after both inserts | Both rolled back, worker stopped, connections returned | Both rolled back, worker stopped, connections returned |
+| Worker failure caught by outer transaction | Worker rolled back, both outer writes committed | Worker rolled back, both outer writes committed |
+| Worker failure escapes outer transaction | Both rolled back, worker stopped, connections returned | Both rolled back, worker stopped, connections returned |
 
 Both caught-key cases force rollback, verify empty tables and commit new work
 on the same session. The pool cases change isolation to REPEATABLE_READ,
