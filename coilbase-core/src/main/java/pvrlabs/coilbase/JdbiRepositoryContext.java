@@ -19,8 +19,13 @@ import org.jdbi.v3.core.statement.Update;
  * rollback-only transactions. Custom transaction handlers are unsupported.
  * The application owns the Jdbi instance and its datasource.
  *
- * <p>Catching an SQL exception does not guarantee that the transaction remains usable.
- * Whether it can execute further statements depends on the database engine.
+ * <p>Managed transactions are scoped to the current thread and Jdbi instance.
+ * Contexts sharing that instance on the same thread join the same managed transaction.
+ *
+ * <p>Prefer letting SQL exceptions escape the transaction callback to trigger rollback.
+ * Whether a transaction remains usable after an SQL error depends on the database engine.
+ *
+ * @see <a href="https://github.com/PVRLabs/coilbase/blob/main/verification/transactions/README.md">Transaction verification guide</a>
  */
 public final class JdbiRepositoryContext implements RepositoryContext {
     private final Jdbi jdbi;
@@ -84,7 +89,7 @@ public final class JdbiRepositoryContext implements RepositoryContext {
     }
 
     /**
-     * Marks the current managed transaction; its eventual commit throws RollbackOnlyException.
+     * Marks the current managed transaction. Its eventual commit throws {@link RollbackOnlyException}.
      * Use this when a failure is caught inside a transaction that must still roll back.
      *
      * @throws IllegalStateException if there is no active managed transaction on this thread,
@@ -203,6 +208,10 @@ public final class JdbiRepositoryContext implements RepositoryContext {
         useTransaction(ignored -> action.run());
     }
 
+    /**
+     * {@inheritDoc}
+     * @see #transactional(Runnable)
+     */
     public <T> T transactional(Supplier<T> action) {
         Objects.requireNonNull(action, "action");
         return inTransaction(ignored -> action.get());

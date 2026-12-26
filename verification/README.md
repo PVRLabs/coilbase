@@ -3,6 +3,13 @@
 For the engineering constraints behind these checks, see
 [Development Principles](../docs/development-principles.md).
 
+Consumer verification is a specialized packaging and integration check. It is
+not required for routine local development. Use focused tests and the standard
+Maven reactor build for ordinary implementation changes. Run this check locally
+when investigating or validating changes to Maven packaging, dependency scopes,
+or public API compatibility, or when preparing a release. The Java 21 CI job
+runs it explicitly.
+
 Run from the project root with JDK 21+, Maven and Python 3:
 
 ```sh

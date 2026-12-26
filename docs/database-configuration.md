@@ -162,10 +162,10 @@ for deployment-specific pool sizing, TLS and timeouts. No explicit driver-class
 loading is needed with the driver on the runtime classpath.
 
 If your application requires specific autocommit or isolation settings, configure
-them explicitly on the pool. How a reused connection returns to its baseline
-depends on the pool and JDBC driver. The
-[transaction verification suite](../verification/transactions/) checks both
-settings on the same database session after commit and rollback.
+them explicitly on the pool. The pool and JDBC driver determine how a reused
+connection is restored to its configured defaults. The
+[transaction verification suite](../verification/transactions/) checks autocommit
+and isolation on the same database session after commit and rollback.
 
 ## Explicit SQL scripts
 
