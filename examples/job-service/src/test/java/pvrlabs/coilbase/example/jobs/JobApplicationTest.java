@@ -7,7 +7,6 @@ import static org.junit.jupiter.api.Assertions.assertTimeoutPreemptively;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import com.zaxxer.hikari.HikariDataSource;
-import io.avaje.jex.Jex;
 import java.io.IOException;
 import java.net.URI;
 import java.net.http.HttpClient;
@@ -15,12 +14,14 @@ import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
 import java.time.Duration;
 import java.util.Map;
+import java.util.UUID;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.CountDownLatch;
 import javax.sql.DataSource;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
 import pvrlabs.coilbase.ConfigProperties;
+import pvrlabs.coilbase.jex.ApplicationLifecycleListener;
 
 class JobApplicationTest {
     private static final String BASIC = "Basic dGVzdC1vcDp0ZXN0LXBhc3M=";
@@ -65,6 +66,21 @@ class JobApplicationTest {
     }
 
     @Test
+    void skipsJobDiagnosticsByDefault() throws Exception {
+        var config = new ConfigProperties(Map.of("jobs.token", "test", "jobs.paused", "true"));
+        var app = new JobApplication(new JobConfiguration(config));
+        var server = app.start(0);
+        base = "http://127.0.0.1:" + server.port();
+        try {
+            assertFalse(app.diagnosticRegistry().snapshot().containsKey("jobs"));
+            assertEquals(404, request("/diagnostics/jobs", false).statusCode());
+            assertEquals(204, request("/worker/resume", true).statusCode());
+        } finally {
+            server.shutdown();
+        }
+    }
+
+    @Test
     void normalBatchFinishesAutomatically() throws Exception {
         var server = application(false, 0).start(0);
         base = "http://127.0.0.1:" + server.port();
@@ -83,34 +99,36 @@ class JobApplicationTest {
 
     @Test
     void shutdownWaitsForCommitBeforeClosingPool() throws Exception {
+        try (var pool = new HikariDataSource()) {
+            pool.setJdbcUrl("jdbc:h2:mem:" + UUID.randomUUID());
+            verifyShutdownOrder(pool);
+        }
+    }
+
+    private void verifyShutdownOrder(HikariDataSource pool) throws Exception {
         var updated = new CountDownLatch(1);
         var release = new CountDownLatch(1);
         var shuttingDown = new CountDownLatch(1);
-        var committed = new CountDownLatch(1);
         var drainedBeforeCleanup = new CompletableFuture<Boolean>();
-        var app = new JobApplication(settings(false, 0)) {
-            HikariDataSource pool;
-
+        var config = settings(false, 0);
+        var configuration = new TestJobConfiguration(config, db -> {
+            db.useHandle(handle -> handle.afterCommit(() -> drainedBeforeCleanup.complete(!pool.isClosed())));
+            updated.countDown();
+            awaitRelease(release);
+        }) {
             @Override
-            protected DataSource createPrimaryDataSource() {
-                pool = (HikariDataSource) super.createPrimaryDataSource();
+            public DataSource createDataSource() {
                 return pool;
             }
-
-            @Override
-            protected void registerRoutes(Jex jex) {
-                super.registerRoutes(jex);
-                // Bracket the worker shutdown hook (-1) before CoilBase closes the pool.
-                jex.lifecycle().onShutdown(shuttingDown::countDown, -2);
-                jex.lifecycle().onShutdown(() ->
-                        drainedBeforeCleanup.complete(committed.getCount() == 0 && !pool.isClosed()));
-                db().useHandle(h -> JobRepositoryTest.afterUpdate(h.getJdbi(), () -> {
-                    db().useHandle(active -> active.afterCommit(committed::countDown));
-                    updated.countDown();
-                    awaitRelease(release);
-                }));
-            }
         };
+        var app = new JobApplication(configuration);
+        // Registered last, so this runs just before the worker is asked to stop.
+        app.addLifecycleListener(new ApplicationLifecycleListener() {
+            @Override
+            public void onShutdown() {
+                shuttingDown.countDown();
+            }
+        });
         var server = app.start(0);
         try {
             assertTrue(updated.await(5, SECONDS));
@@ -118,16 +136,16 @@ class JobApplicationTest {
             try {
                 assertTrue(shuttingDown.await(5, SECONDS));
                 assertFalse(shutdown.isDone());
-                assertFalse(app.pool.isClosed());
+                assertFalse(pool.isClosed());
             } finally {
                 release.countDown();
             }
             shutdown.get(5, SECONDS);
             assertTrue(drainedBeforeCleanup.get(5, SECONDS));
-            assertTrue(app.pool.isClosed());
+            assertTrue(pool.isClosed());
         } finally {
             release.countDown();
-            if (!app.pool.isClosed()) server.shutdown();
+            if (!pool.isClosed()) server.shutdown();
         }
     }
 
@@ -141,7 +159,7 @@ class JobApplicationTest {
     }
 
     private JobApplication application(boolean paused, int invalid) {
-        return new JobApplication(settings(paused, invalid));
+        return new JobApplication(new JobConfiguration(settings(paused, invalid)));
     }
 
     private ConfigProperties settings(boolean paused, int invalid) {

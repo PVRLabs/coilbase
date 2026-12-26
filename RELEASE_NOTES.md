@@ -2,14 +2,22 @@
 
 ## Upcoming changes
 
-### Jex startup listeners
+### Jex application lifecycle listeners
 
 **Availability:** Unreleased (0.4.1-SNAPSHOT).
 
-Register a `StartupListener` with `addStartupListener(...)` to run callbacks
-before or after Jex starts. Callbacks run in registration order within each
-phase, and a callback failure aborts startup. See
-[HTTP startup listeners](README.md#http-startup-listeners) for cleanup behavior.
+Register an `ApplicationLifecycleListener` with `addLifecycleListener(...)` to
+run callbacks before and after Jex starts and on shutdown. Shutdown callbacks
+run in reverse order before the datasource closes, including on startup failure.
+See [Application lifecycle listeners](docs/application-lifecycle.md).
+
+### Fixed credentials for Jex routes
+
+**Availability:** Unreleased (0.4.1-SNAPSHOT).
+
+Register `BasicAuth` or `BearerAuth` directly as a Jex filter on each protected
+path. Job Service now requires a token matching RFC 6750 syntax. See
+[fixed credentials with Jex filters](docs/application-security.md#fixed-credentials-with-jex-filters).
 
 ### Diagnostics authentication
 

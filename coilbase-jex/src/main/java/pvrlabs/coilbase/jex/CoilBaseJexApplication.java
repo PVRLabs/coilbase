@@ -33,8 +33,8 @@ import pvrlabs.coilbase.diagnostics.Diagnostics;
  *   <li>{@link #registerRoutes(Jex)}: the application builds its services and registers controllers;</li>
  *   <li>install static resources if enabled via {@link #enableStaticResources()};</li>
  *   <li>register shutdown cleanup of the datasource this class owns;</li>
- *   <li>notify startup listeners, start Jex, schedule database checks if enabled, then notify
- *       startup listeners that HTTP has started.</li>
+ *   <li>notify lifecycle listeners, start Jex, schedule database checks if enabled, then notify
+ *       lifecycle listeners that HTTP has started.</li>
  * </ol>
  *
  * <p>Explicit Java only: no container, scanning or auto-configuration. Subclasses may still use Jex directly
@@ -52,8 +52,9 @@ public abstract class CoilBaseJexApplication {
     private static final ErrorResponse NOT_FOUND = new ErrorResponse(404, "not_found");
     private final Map<Class<? extends Exception>, ErrorResponse> errorMappings = new HashMap<>();
     private final Object startupLock = new Object();
-    private List<StartupListener> startupListeners;
+    private List<ApplicationLifecycleListener> lifecycleListeners;
     private boolean started;
+    private volatile Throwable startupFailure;
     private final AtomicBoolean closed = new AtomicBoolean();
     private DataSource dataSource;
     private RepositoryContext db;
@@ -113,16 +114,19 @@ public abstract class CoilBaseJexApplication {
     }
 
     /**
-     * Registers a startup listener. Listeners run in registration order for each phase.
+     * Registers a listener before startup. Startup callbacks run in registration order
+     * within each phase. A failure stops startup. Shutdown callbacks run in reverse
+     * registration order, including on failed startup. Cleanup continues after a
+     * failure, with subsequent failures suppressed on the first.
      * @throws NullPointerException if the listener is null
      * @throws IllegalStateException if startup was already attempted
      */
-    public final CoilBaseJexApplication addStartupListener(StartupListener listener) {
+    public final CoilBaseJexApplication addLifecycleListener(ApplicationLifecycleListener listener) {
         Objects.requireNonNull(listener, "listener");
         synchronized (startupLock) {
             requireNotStarted();
-            if (startupListeners == null) startupListeners = new ArrayList<>();
-            startupListeners.add(listener);
+            if (lifecycleListeners == null) lifecycleListeners = new ArrayList<>();
+            lifecycleListeners.add(listener);
         }
         return this;
     }
@@ -148,13 +152,13 @@ public abstract class CoilBaseJexApplication {
      */
     public final Jex.Server start(int port) {
         JexDiagnostics startupDiagnostics;
-        List<StartupListener> listeners;
+        List<ApplicationLifecycleListener> listeners;
         synchronized (startupLock) {
             requireNotStarted();
             started = true;
             startupDiagnostics = diagnostics;
-            listeners = startupListeners;
-            startupListeners = null;
+            listeners = lifecycleListeners;
+            lifecycleListeners = null;
         }
         Jex.Server server = null;
         try {
@@ -183,7 +187,7 @@ public abstract class CoilBaseJexApplication {
             if (monitoring != null) monitoring.instrumentUnmatchedRequests(jex);
 
             jex.port(port);
-            jex.lifecycle().onShutdown(this::closeOwnedResources);
+            jex.lifecycle().onShutdown(() -> closeOwnedResources(listeners));
             if (listeners != null) {
                 for (var listener : listeners) listener.beforeStart();
             }
@@ -194,6 +198,8 @@ public abstract class CoilBaseJexApplication {
             }
             return server;
         } catch (RuntimeException | Error failure) {
+            // Jex can log shutdown hook failures without rethrowing them.
+            startupFailure = failure;
             if (server != null) {
                 try {
                     server.shutdown();
@@ -201,11 +207,8 @@ public abstract class CoilBaseJexApplication {
                     if (shutdownFailure != failure) failure.addSuppressed(shutdownFailure);
                 }
             }
-            try {
-                closeOwnedResources();
-            } catch (RuntimeException | Error cleanupFailure) {
-                if (cleanupFailure != failure) failure.addSuppressed(cleanupFailure);
-            }
+            closeOwnedResources(listeners);
+            startupFailure = null;
             throw failure;
         }
     }
@@ -317,16 +320,43 @@ public abstract class CoilBaseJexApplication {
 
     private record ErrorResponse(int status, String code) {}
 
-    private void closeOwnedResources() {
+    private void closeOwnedResources(List<ApplicationLifecycleListener> listeners) {
         if (!closed.compareAndSet(false, true)) return;
-        if (monitoring != null) monitoring.close();
-        if (!(dataSource instanceof AutoCloseable closeable)) return;
-        try {
-            closeable.close();
-        } catch (RuntimeException | Error failure) {
-            throw failure;
-        } catch (Exception failure) {
-            throw new IllegalStateException("Closing the primary datasource failed", failure);
+        Throwable original = startupFailure;
+        Throwable failure = original;
+        if (listeners != null) {
+            for (int i = listeners.size() - 1; i >= 0; i--) {
+                try {
+                    listeners.get(i).onShutdown();
+                } catch (RuntimeException | Error ex) {
+                    failure = recordFailure(failure, ex);
+                }
+            }
         }
+        if (monitoring != null) {
+            try {
+                monitoring.close();
+            } catch (RuntimeException | Error ex) {
+                failure = recordFailure(failure, ex);
+            }
+        }
+        if (dataSource instanceof AutoCloseable closeable) {
+            try {
+                closeable.close();
+            } catch (RuntimeException | Error ex) {
+                failure = recordFailure(failure, ex);
+            } catch (Exception ex) {
+                failure = recordFailure(failure, new IllegalStateException("Closing the primary datasource failed", ex));
+            }
+        }
+        if (failure == original) return;
+        if (failure instanceof Error error) throw error;
+        throw (RuntimeException) failure;
+    }
+
+    private static Throwable recordFailure(Throwable first, Throwable next) {
+        if (first == null) return next;
+        if (first != next) first.addSuppressed(next);
+        return first;
     }
 }

@@ -30,7 +30,7 @@ until a concrete use case justifies their cost. Generated code can be useful whe
 its registration and behavior remain explicit.
 
 For new APIs, prefer framework-neutral names for CoilBase concepts such as
-startup listeners. Keep direct integrations explicit through host-specific
+lifecycle listeners. Keep direct integrations explicit through host-specific
 names and native types where appropriate. Avoid adding shared base classes,
 adapters or extension points for hypothetical integrations. Apply this
 preference as APIs evolve and avoid renaming existing APIs solely for consistency.
@@ -64,9 +64,9 @@ startup time describes its workload and environment, not a framework guarantee.
 
 Keep authentication infrastructure optional. Enabled diagnostics require
 authentication or an explicit opt-out. Configure application route protection
-explicitly. A small, dependency-free HTTP Basic utility in `coilbase-jex` may
-check fixed credentials for diagnostics and protected application routes,
-sharing the same implementation where practical.
+explicitly. Keep the dependency-free guards in `coilbase-jex` limited to one
+fixed Basic credential pair or one fixed Bearer token per guard. Diagnostics
+use the same Basic implementation as application routes.
 Keep browser sessions, login flows, CSRF protection and richer authentication
 in separate, optional integrations backed by established security libraries.
 Applications may use their own security solutions. Applications that leave
@@ -92,7 +92,7 @@ references, not strict benchmarks or performance gates.
 
 Freeze application configuration when startup begins. In CoilBase Jex this
 includes diagnostics enablement, authentication and snapshot settings, StatLite
-monitoring, static resources, startup listeners and the startup banner. Reject
+monitoring, static resources, lifecycle listeners and the startup banner. Reject
 later configuration attempts with `IllegalStateException`, even if startup
 fails. Apply changes by starting a new application instance.
 

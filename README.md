@@ -84,12 +84,13 @@ System.out.println(messages);
 [Get started with a runnable HTTP application →](docs/getting-started.md)
 The example uses HikariCP with H2; no Docker or external database is needed.
 
-## Reference application
+## Reference applications
 
-[CoilBase PetClinic](https://github.com/ejboy/coilbase-petclinic) is a complete
-reference application based on Spring PetClinic. Its migration guide explains
-one approach to replacing JPA with explicit SQL and service-owned transactions.
-For a smaller starting point, see [Hello CoilBase](examples/hello-coilbase).
+| If you're building… | Start here |
+| --- | --- |
+| A small HTTP application | [Hello CoilBase](examples/hello-coilbase) wires an annotated controller, service and repository directly in a few lines of Java. |
+| A background service | [Job Service](examples/job-service) processes invoices and reports progress. Its [wiring example](examples/job-service/README.md#wiring-and-lifecycle) shows how a configuration class shares dependencies and lets tests replace one. **Availability:** Unreleased (0.4.1-SNAPSHOT). |
+| A port of a Spring application | [CoilBase PetClinic](https://github.com/ejboy/coilbase-petclinic) keeps the Spring PetClinic domain and workflows. Its [migration guide](https://github.com/ejboy/coilbase-petclinic/blob/main/docs/migration.md) explains the move from JPA to explicit SQL and service-owned transactions. |
 
 ## Installation
 
@@ -158,27 +159,6 @@ Core depends on Jdbi, with no Jex, Jackson, Avaje HTTP, DI container or annotati
 processing requirement. The Jex module intentionally brings Jex and Jackson as
 regular transitive dependencies, including Java time support for default ISO-8601 JSON.
 
-## HTTP startup listeners
-
-**Availability:** Unreleased (0.4.1-SNAPSHOT).
-
-Register a `StartupListener` with `addStartupListener(...)` before calling
-`start()` or `start(port)`. Listeners run synchronously in registration order
-for each phase. `beforeStart()` runs after configuration, immediately before
-Jex starts. `afterStart()` runs after Jex starts and database checks are
-scheduled if enabled. HTTP requests can already arrive during `afterStart()`.
-
-A callback failure aborts startup and closes CoilBase-owned resources. Jex runs
-its shutdown callbacks only after a server has started, so those callbacks do
-not run if `beforeStart()` fails. If a `beforeStart()` listener acquires an
-application-owned resource, arrange cleanup if startup fails, including when a
-later listener throws.
-
-For resources started in `afterStart()`, register shutdown callbacks with
-Jex's `lifecycle().onShutdown(...)`. CoilBase shuts down the server if an
-`afterStart()` callback fails. The [Job Service example](examples/job-service)
-uses this pattern for its worker.
-
 ## Operations and diagnostics
 
 ### Monitoring with StatLite
@@ -234,7 +214,8 @@ Explore the [Feature Spotlight](https://pvrlabs.xyz/coilbase/spotlight.html) for
   lazy results that outlive them; close streams and batches explicitly. Applications
   configure datasources. The optional Jex application base closes an `AutoCloseable`
   primary datasource on shutdown/startup failure; otherwise the application handles cleanup;
-  see [Database Configuration](docs/database-configuration.md) for ownership details.
+  see [Database Configuration](docs/database-configuration.md) for ownership details
+  and [Application lifecycle](docs/application-lifecycle.md) for startup and shutdown ordering.
 - **Errors:** the Jex base installs safe JSON error handling before calling
   `configureErrorHandling()`. Register typed mappings such as
   `mapError(InvalidNameException.class, 400)`; specific types take

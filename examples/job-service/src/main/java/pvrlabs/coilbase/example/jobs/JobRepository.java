@@ -2,7 +2,7 @@ package pvrlabs.coilbase.example.jobs;
 
 import pvrlabs.coilbase.RepositoryContext;
 
-final class JobRepository {
+class JobRepository {
     static final int SIZE = 6;
     private final RepositoryContext db;
 
@@ -19,33 +19,55 @@ final class JobRepository {
                     tax int
                 )
                 """);
-        db.useTransaction(h -> {
+        db.transactional(() -> {
             for (int id = 1; id <= SIZE; id++) {
-                int cents = id == invalidJob ? -100 : id * 100;
-                h.execute("insert into jobs(id, amount) values (?, ?)", id, cents);
+                insert(id, id == invalidJob ? -100 : id * 100);
             }
         });
     }
 
-    // Only one worker consumes this batch. Publish the new counts after commit.
-    Counts processNext() {
-        return db.inTransaction(h -> {
-            var job = h.createQuery("""
-                    select id, amount from jobs where status = 'pending' order by id limit 1
-                    """).map((rs, ctx) -> new Job(rs.getInt("id"), rs.getInt("amount"))).one();
-            if (job.amount() < 0) {
-                h.execute("update jobs set status = 'failed' where id = ?", job.id());
-            } else {
-                h.execute("update jobs set status = 'completed', tax = ? where id = ?", job.amount() / 10, job.id());
-            }
-            return h.createQuery("""
-                    select count(*) filter (where status = 'pending'),
-                           count(*) filter (where status = 'completed'),
-                           count(*) filter (where status = 'failed') from jobs
-                    """).map((rs, ctx) -> new Counts(rs.getInt(1), rs.getInt(2), rs.getInt(3))).one();
-        });
+    private void insert(int id, int amountCents) {
+        db.update("insert into jobs(id, amount) values (:id, :amount)", update -> update
+                .bind("id", id)
+                .bind("amount", amountCents)
+                .execute());
     }
 
-    private record Job(int id, int amount) {}
+    Job nextPending() {
+        return db.query("""
+                select id, amount from jobs
+                where status = 'pending'
+                order by id limit 1
+                """, query -> query
+                .map((rs, ctx) -> new Job(rs.getInt("id"), rs.getInt("amount")))
+                .one());
+    }
+
+    void markFailed(int id) {
+        db.update("update jobs set status = 'failed' where id = :id", update -> update
+                .bind("id", id)
+                .execute());
+    }
+
+    void complete(int id, int taxCents) {
+        db.update("update jobs set status = 'completed', tax = :tax where id = :id", update -> update
+                .bind("id", id)
+                .bind("tax", taxCents)
+                .execute());
+    }
+
+    Counts counts() {
+        return db.query("""
+                select count(*) filter (where status = 'pending') as pending,
+                       count(*) filter (where status = 'completed') as completed,
+                       count(*) filter (where status = 'failed') as failed
+                from jobs
+                """, query -> query
+                .map((rs, ctx) -> new Counts(
+                        rs.getInt("pending"), rs.getInt("completed"), rs.getInt("failed")))
+                .one());
+    }
+
+    record Job(int id, int amountCents) {}
     record Counts(int pending, int completed, int failed) {}
 }

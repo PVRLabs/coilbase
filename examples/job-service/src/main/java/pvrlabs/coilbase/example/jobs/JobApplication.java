@@ -1,80 +1,66 @@
 package pvrlabs.coilbase.example.jobs;
 
-import static java.nio.charset.StandardCharsets.UTF_8;
-
-import com.zaxxer.hikari.HikariDataSource;
 import io.avaje.jex.Jex;
-import io.avaje.jex.http.HttpFilter;
-import java.security.MessageDigest;
-import java.util.UUID;
 import javax.sql.DataSource;
 import pvrlabs.coilbase.ConfigProperties;
+import pvrlabs.coilbase.jex.ApplicationLifecycleListener;
+import pvrlabs.coilbase.jex.BearerAuth;
 import pvrlabs.coilbase.jex.CoilBaseJexApplication;
-import pvrlabs.coilbase.jex.StartupListener;
 
 public class JobApplication extends CoilBaseJexApplication {
-    private final byte[] authorization;
-    private final boolean paused;
-    private final int invalidJob;
-    private final int intervalMillis;
-    private JobWorker worker;
+    private final BearerAuth bearer;
+    private final JobConfiguration configuration;
+    private final boolean diagnosticsEnabled;
+    private JobComponents jobs;
 
     public static void main(String[] args) {
-        var config = new ConfigProperties();
-        new JobApplication(config).start(config.integer("app.port", "PORT", 8080, 1, 65535));
+        var config = new JobConfiguration(new ConfigProperties());
+        new JobApplication(config).start(config.port());
     }
 
-    JobApplication(ConfigProperties config) {
-        authorization = ("Bearer " + config.required("jobs.token", "JOBS_TOKEN")).getBytes(UTF_8);
-        paused = config.bool("jobs.paused", "JOBS_PAUSED", false);
-        invalidJob = config.integer("jobs.invalid", "JOBS_INVALID", 0, 0, JobRepository.SIZE);
-        intervalMillis = config.integer("jobs.intervalMillis", "JOBS_INTERVAL_MILLIS", 2000, 1, 60000);
+    JobApplication(JobConfiguration configuration) {
+        this.configuration = configuration;
+        bearer = configuration.bearerAuth();
+
         enableMonitoring();
-        if (config.bool("jobs.diagnostics", "JOBS_DIAGNOSTICS", false)) {
+        diagnosticsEnabled = configuration.diagnosticsEnabled();
+        if (diagnosticsEnabled) {
             enableDiagnostics().basicAuth(
-                    config.required("jobs.diagnostics.username", "JOBS_DIAGNOSTICS_USERNAME"),
-                    config.required("jobs.diagnostics.password", "JOBS_DIAGNOSTICS_PASSWORD"));
+                    configuration.diagnosticsUsername(), configuration.diagnosticsPassword());
         }
-        addStartupListener(new StartupListener() {
+
+        addLifecycleListener(new ApplicationLifecycleListener() {
             @Override
             public void afterStart() {
-                worker.start();
+                jobs.worker().start();
+            }
+
+            @Override
+            public void onShutdown() {
+                if (jobs != null) jobs.close();
             }
         });
     }
 
     @Override
     protected DataSource createPrimaryDataSource() {
-        var pool = new HikariDataSource();
-        pool.setJdbcUrl("jdbc:h2:mem:" + UUID.randomUUID());
-        pool.setMaximumPoolSize(2);
-        return pool;
+        return configuration.createDataSource();
     }
 
     @Override
     protected void registerRoutes(Jex jex) {
         jex.config(config -> config.host("127.0.0.1"));
-        HttpFilter bearer = (ctx, chain) -> {
-            var values = ctx.headerValues("Authorization");
-            if (values != null && values.size() == 1
-                    && MessageDigest.isEqual(authorization, values.get(0).getBytes(UTF_8))) {
-                chain.proceed();
-            } else {
-                ctx.header("WWW-Authenticate", "Bearer").status(401);
-            }
-        };
+        jobs = configuration.create(db());
+        if (diagnosticsEnabled) {
+            diagnosticRegistry().register("jobs", jobs.worker()::snapshot);
+        }
+
         jex.routing().filter("/worker/resume", bearer);
         jex.routing().filter("/statlite/metrics", bearer);
         jex.get("/health", ctx -> ctx.text("UP"));
-
-        var jobs = new JobRepository(db());
-        jobs.initialize(invalidJob);
-        worker = new JobWorker(jobs, paused, intervalMillis);
-        jex.lifecycle().onShutdown(worker::close, -1);
         jex.post("/worker/resume", ctx -> {
-            worker.resume();
+            jobs.worker().resume();
             ctx.status(204);
         });
-        diagnosticRegistry().register("jobs", worker::snapshot);
     }
 }

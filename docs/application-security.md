@@ -1,8 +1,48 @@
 # Application security with Jex
 
-Your application authenticates callers and decides what they may do. These
-examples use Jex 3.7 from [`coilbase-jex`](../README.md#installation) and
-standard Java APIs. Both leave `GET /public` accessible without credentials.
+Your application chooses which routes require credentials. The examples use
+Jex 3.7 from [`coilbase-jex`](../README.md#installation).
+
+## Fixed credentials with Jex filters
+
+**Availability:** Unreleased (0.4.1-SNAPSHOT).
+
+Use `pvrlabs.coilbase.jex.BasicAuth` for one username and password or
+`pvrlabs.coilbase.jex.BearerAuth` for one fixed API token. Both experimental
+guards implement Jex's `HttpFilter`. Register them in `registerRoutes` on
+the paths you want to protect.
+
+```java
+var config = new ConfigProperties();
+var admin = new BasicAuth("admin",
+        config.required("app.user", "APP_USER"),
+        config.required("app.password", "APP_PASSWORD"));
+var api = new BearerAuth(config.required("app.token", "APP_TOKEN"));
+
+jex.routing().filter("/admin", admin);
+jex.routing().filter("/api/jobs", api);
+jex.get("/admin", ctx -> ctx.text("admin"));
+jex.get("/api/jobs", ctx -> ctx.text("jobs"));
+jex.get("/public", ctx -> ctx.text("public"));
+```
+
+Pass the token alone to `BearerAuth`. Use a random, high-entropy value
+matching [RFC 6750 token syntax](https://www.rfc-editor.org/rfc/rfc6750#section-2.1).
+The guard compares the token exactly. It does not validate JWT signatures,
+claims or expiration. See the [OAuth2 recipe](oauth2.md#protect-rest-endpoints)
+for verified identities.
+
+Both guards require one `Authorization` header. They accept case-insensitive
+scheme names and one or more spaces before the credential. Failed checks
+return an empty `401` with the corresponding `WWW-Authenticate` challenge
+and skip the handler. For an inline check, call `guard.authorize(ctx)` and
+return immediately if it returns false.
+
+[Job Service](../examples/job-service) shares one Bearer filter across worker
+control and metrics. Diagnostics have separate [Basic credentials](runtime-diagnostics.md#configure-diagnostics-authentication).
+See [Protect routes and secrets](#protect-routes-and-secrets) before deploying.
+
+The following recipes use native Jex filters and also work on the stable release.
 
 ## HTTP Basic authentication
 
@@ -45,14 +85,6 @@ state-changing operations against cross-site request forgery.
 ```sh
 curl --user "$APP_USER" https://example.com/admin
 ```
-
-### Fixed-credential Basic guard
-
-**Availability:** Unreleased (0.4.1-SNAPSHOT).
-
-CoilBase Jex provides an experimental `BasicAuth` utility for a single fixed
-credential pair on explicitly protected application routes. See the
-[route example](runtime-diagnostics.md#configure-diagnostics-authentication).
 
 ## Bearer authentication with an API key
 

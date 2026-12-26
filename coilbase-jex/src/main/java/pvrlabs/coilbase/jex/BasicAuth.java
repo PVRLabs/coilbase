@@ -3,12 +3,12 @@ package pvrlabs.coilbase.jex;
 import static java.nio.charset.StandardCharsets.UTF_8;
 
 import io.avaje.jex.http.Context;
-import java.security.MessageDigest;
+import io.avaje.jex.http.HttpFilter;
 import java.text.Normalizer;
 import java.util.Base64;
 
 /** Experimental HTTP Basic guard for a single fixed credential pair on explicitly protected routes. */
-public final class BasicAuth {
+public final class BasicAuth implements HttpFilter {
     private final byte[] expected;
     private final String challenge;
 
@@ -29,29 +29,12 @@ public final class BasicAuth {
 
     /** Returns true for valid credentials. Otherwise sets an empty 401 response and returns false. */
     public boolean authorize(Context context) {
-        var values = context.headerValues("Authorization");
-        if (values != null && values.size() == 1 && matches(values.get(0))) {
-            return true;
-        }
-        context.header("WWW-Authenticate", challenge).status(401);
-        return false;
+        return AuthorizationHeader.authorize(context, "Basic", expected, challenge);
     }
 
-    private boolean matches(String value) {
-        if (value.length() < 7 || value.charAt(5) != ' ') {
-            return false;
-        }
-        for (int i = 0; i < 5; i++) {
-            char letter = value.charAt(i);
-            if (letter != "Basic".charAt(i) && letter != "bASIC".charAt(i)) {
-                return false;
-            }
-        }
-        int start = 6;
-        while (start < value.length() && value.charAt(start) == ' ') {
-            start++;
-        }
-        return MessageDigest.isEqual(expected, value.substring(start).getBytes(UTF_8));
+    @Override
+    public void filter(Context context, FilterChain chain) {
+        if (authorize(context)) chain.proceed();
     }
 
     private static String credential(String value) {
