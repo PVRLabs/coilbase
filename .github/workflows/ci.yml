@@ -2,6 +2,28 @@ name: CI
 on: [push, pull_request]
 
 jobs:
+  transactions:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    strategy:
+      fail-fast: false
+      matrix:
+        test: [PostgresTransactionTest, MariaDbTransactionTest]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+          cache: maven
+      - run: mvn -B -pl coilbase-core -am -DskipTests install
+      - run: mvn -B -f verification/transactions/pom.xml -Dtest=${{ matrix.test }} verify
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: transactions-${{ matrix.test }}
+          path: verification/transactions/target/surefire-reports/
+
   slow-tests:
     runs-on: ubuntu-latest
     steps:

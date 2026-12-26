@@ -207,6 +207,8 @@ Explore the [Feature Spotlight](https://pvrlabs.xyz/coilbase/spotlight.html) for
   need `markRollbackOnly()` if the transaction must not commit. Configure the context
   before opening handles. Custom/retrying/container transaction handlers,
   cross-thread propagation and distributed transactions are unsupported.
+  See [transaction verification](verification/transactions/) for tested behavior
+  after SQL failures on PostgreSQL and MariaDB.
 - **Resources:** consume query results inside callbacks. Do not return handles or
   lazy results that outlive them; close streams and batches explicitly. Applications
   configure datasources. The optional Jex application base closes an `AutoCloseable`

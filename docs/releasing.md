@@ -43,6 +43,8 @@ for compact Maven output; use `mvn` in its place if unavailable.
 
    - Run `mvn-lite -f POM clean verify` for `examples/hello-coilbase/pom.xml`,
      `examples/job-service/pom.xml`, and `verification/metrics/pom.xml`.
+   - Include `verification/transactions/pom.xml` in version updates and check both
+     [transaction verification](../verification/transactions/) jobs for the release revision.
    - Run `python3 .github/scripts/hello-config-smoke.py examples/hello-coilbase/target/hello-coilbase.jar`
      against the packaged Hello application.
    - Set `STATLITE_BIN` to the StatLite executable and run
