@@ -134,6 +134,7 @@ public final class PostgresApplication extends CoilBaseJexApplication {
         config.setUsername(requiredEnv("DB_USER"));
         config.setPassword(requiredEnv("DB_PASSWORD"));
         config.setMaximumPoolSize(4);
+        // HikariCP defaults to autocommit on and uses the JDBC driver's default isolation.
         return new HikariDataSource(config);
     }
 
@@ -159,6 +160,12 @@ pool bound, not a universal production setting. See
 and [pgJDBC connection options](https://jdbc.postgresql.org/documentation/use/)
 for deployment-specific pool sizing, TLS and timeouts. No explicit driver-class
 loading is needed with the driver on the runtime classpath.
+
+If your application requires specific autocommit or isolation settings, configure
+them explicitly on the pool. How a reused connection returns to its baseline
+depends on the pool and JDBC driver. The
+[transaction verification suite](../verification/transactions/) checks both
+settings on the same database session after commit and rollback.
 
 ## Explicit SQL scripts
 
@@ -204,13 +211,10 @@ Other resources and additional datasources remain application-owned.
 
 ## Additional datasources
 
-Construct another context explicitly, using an application-configured
-`DataSource reportingDataSource`:
+Create a separate context for your reporting datasource:
 
 ```java
-var reportingDb = new pvrlabs.coilbase.RepositoryContext(
-    reportingDataSource,
-    pvrlabs.coilbase.Dialects.POSTGRES);
+var reportingDb = RepositoryContext.create(reportingDataSource, Dialects.POSTGRES);
 ```
 
 Omit the dialect argument to use default SQL:
@@ -220,13 +224,13 @@ Pass `reportingDb` to reporting repositories and the primary `db()` to primary
 repositories. Register shutdown cleanup and handle startup failures for the extra
 pool yourself; the Jex base does not discover or close it.
 
-For advanced configuration, pass a preconfigured Jdbi instance to a
-`RepositoryContext` constructor.
+If you already configure Jdbi yourself, use `RepositoryContext.create(jdbi)`
+or `RepositoryContext.create(jdbi, Dialects.POSTGRES)` before opening managed handles.
 
-Managed transactions are scoped to a thread and Jdbi instance. Separate contexts
-constructed from a datasource have independent transactions, even when they share
-the same datasource. Contexts passed the same Jdbi instance share its managed scope.
-A primary transaction does not enclose work on `reportingDb`; a reporting commit
-can survive a later primary rollback. There is no cross-datasource atomicity or
-distributed transaction support. Repositories that must participate together
-should share their context/Jdbi instance.
+Repositories that need to participate in one transaction should share a context
+on the same thread. Each call to `RepositoryContext.create(dataSource)` creates
+a separate Jdbi instance, even for the same datasource. Contexts created from
+the same Jdbi instance share its managed transaction on that thread.
+
+A commit on `reportingDb` survives a later rollback on the primary context.
+CoilBase does not coordinate distributed transactions across datasources.

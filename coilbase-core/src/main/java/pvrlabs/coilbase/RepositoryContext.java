@@ -16,6 +16,8 @@ import org.jdbi.v3.core.statement.Update;
  * nested transactions do not create savepoints or commit independently. Managed handles and
  * handle-backed results must not escape their callbacks. Applications own their Jdbi instances
  * and data sources. Implementations without a database may reject handle and SQL operations.
+ *
+ * @see <a href="https://github.com/PVRLabs/coilbase/blob/main/verification/transactions/README.md">Transaction verification guide</a>
  */
 public interface RepositoryContext {
     /** Creates a Jdbi-backed context using default SQL. */
@@ -56,9 +58,11 @@ public interface RepositoryContext {
     /** Runs a managed transaction callback or joins the current transaction. The handle is
      * scoped to the callback; a rollback-only outer transaction fails when commit is attempted. */
     <T, X extends Exception> T inTransaction(HandleCallback<T, X> callback) throws X;
-    /** Runs handle-free work in a managed transaction, joining an existing transaction. */
+    /** Runs handle-free work in a managed transaction, joining an existing transaction.
+     * Use {@link #useTransaction(HandleConsumer)} if the callback throws a checked exception. */
     void transactional(Runnable action);
-    /** Runs value-returning handle-free work in a managed transaction, joining an existing one. */
+    /** Runs value-returning handle-free work in a managed transaction, joining an existing one.
+     * Use {@link #inTransaction(HandleCallback)} if the callback throws a checked exception. */
     <T> T transactional(Supplier<T> action);
     /** Void form of {@link #inTransaction(HandleCallback)} with the same transaction rules. */
     <X extends Exception> void useTransaction(HandleConsumer<X> callback) throws X;

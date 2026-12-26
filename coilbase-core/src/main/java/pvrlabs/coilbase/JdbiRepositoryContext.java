@@ -14,13 +14,13 @@ import org.jdbi.v3.core.statement.Query;
 import org.jdbi.v3.core.statement.Update;
 
 /**
- * Compose this context into repositories. Within an active managed transaction, callbacks on the
- * same thread and Jdbi instance share its handle and transaction; separate instances and threads
- * do not propagate transactions.
- * Nested transactions join the current transaction, without a savepoint or independent commit.
- * Create contexts before opening managed handles. Construction installs a rollback-aware wrapper
- * around Jdbi's default local transaction handler; custom transaction handlers are unsupported.
+ * Jdbi implementation of {@link RepositoryContext}. Create the context before opening
+ * managed handles. The context wraps Jdbi's default local transaction handler to support
+ * rollback-only transactions. Custom transaction handlers are unsupported.
  * The application owns the Jdbi instance and its datasource.
+ *
+ * <p>Catching an SQL exception does not guarantee that the transaction remains usable.
+ * Whether it can execute further statements depends on the database engine.
  */
 public final class JdbiRepositoryContext implements RepositoryContext {
     private final Jdbi jdbi;
@@ -192,16 +192,17 @@ public final class JdbiRepositoryContext implements RepositoryContext {
     }
 
     /**
-     * Provides convenience closer to Spring's {@code @Transactional} for operations
-     * that do not need a handle, using an explicit callback instead of interception.
-     * Joins an existing transaction or starts one; delegates transaction handling to Jdbi.
+     * {@inheritDoc}
+     *
+     * <p>Like Spring's {@code @Transactional}, this method defines a transaction boundary.
+     * It uses an explicit callback instead of method interception and delegates transaction
+     * handling to Jdbi.
      */
     public void transactional(Runnable action) {
         Objects.requireNonNull(action, "action");
         useTransaction(ignored -> action.run());
     }
 
-    /** Runs value-returning work in a managed transaction, joining an existing transaction. */
     public <T> T transactional(Supplier<T> action) {
         Objects.requireNonNull(action, "action");
         return inTransaction(ignored -> action.get());
