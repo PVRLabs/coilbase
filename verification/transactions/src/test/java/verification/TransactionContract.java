@@ -223,7 +223,7 @@ abstract class TransactionContract {
         }
     }
 
-    enum ConcurrentOutcome { COMMIT, OUTER_ROLLBACK, WORKER_FAILURE }
+    enum ConcurrentOutcome { COMMIT, OUTER_ROLLBACK, WORKER_FAILURE, CAUGHT_WORKER_FAILURE }
 
     @ParameterizedTest @EnumSource(ConcurrentOutcome.class)
     void independentTransactions(ConcurrentOutcome outcome) throws Exception {
@@ -241,9 +241,19 @@ abstract class TransactionContract {
                         assertNotEquals(first, other);
                         assertEquals(List.of(), rows.ids());
                         rows.add(2);
-                        if (outcome == ConcurrentOutcome.WORKER_FAILURE) throw workerFailure;
+                        if (outcome == ConcurrentOutcome.WORKER_FAILURE
+                                || outcome == ConcurrentOutcome.CAUGHT_WORKER_FAILURE) throw workerFailure;
                     }));
                     try {
+                        if (outcome == ConcurrentOutcome.CAUGHT_WORKER_FAILURE) {
+                            var failure = assertThrows(ExecutionException.class,
+                                    () -> second.get(10, TimeUnit.SECONDS));
+                            assertSame(workerFailure, failure.getCause());
+                            assertTrue(a.isInTransaction());
+                            assertEquals(List.of(1), rows.ids());
+                            rows.add(3);
+                            return;
+                        }
                         second.get(10, TimeUnit.SECONDS);
                     } finally {
                         second.cancel(true);
@@ -252,7 +262,7 @@ abstract class TransactionContract {
                     if (outcome == ConcurrentOutcome.OUTER_ROLLBACK) throw new Abort();
                 });
                 switch (outcome) {
-                    case COMMIT -> assertDoesNotThrow(outer);
+                    case COMMIT, CAUGHT_WORKER_FAILURE -> assertDoesNotThrow(outer);
                     case OUTER_ROLLBACK -> assertThrows(Abort.class, outer);
                     case WORKER_FAILURE -> assertSame(workerFailure,
                             assertThrows(ExecutionException.class, outer).getCause());
@@ -266,6 +276,7 @@ abstract class TransactionContract {
                 case COMMIT -> List.of(1, 2);
                 case OUTER_ROLLBACK -> List.of(2);
                 case WORKER_FAILURE -> List.of();
+                case CAUGHT_WORKER_FAILURE -> List.of(1, 3);
             };
             assertEquals(expected, rows.ids());
         }
