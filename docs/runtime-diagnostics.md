@@ -22,7 +22,7 @@ The experimental `Diagnostics` and `DiagnosticRegistry` types live in
 This API requires 0.4.0 or later. For 0.3.0 see the
 [released guide](https://github.com/PVRLabs/coilbase/blob/0.3.0/docs/runtime-diagnostics.md).
 
-In 0.4.0, call `app.enableDiagnostics()` once before startup for all defaults. For the current development version, also configure authentication as shown below.
+Starting with 0.5.0, call `app.enableDiagnostics()` before startup and configure authentication as shown below.
 Applications decide whether to call it. To customize the defaults, pass
 booleans directly. All three settings default to true and freeze when
 `start()` begins.

@@ -12,7 +12,7 @@
     <dependency>
       <groupId>xyz.pvrlabs</groupId>
       <artifactId>coilbase-core</artifactId>
-      <version>0.5.0</version>
+      <version>0.5.1-SNAPSHOT</version>
       <scope>test</scope>
     </dependency>
     <dependency>

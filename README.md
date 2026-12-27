@@ -117,7 +117,7 @@ and includes Core.
 <dependency>
   <groupId>xyz.pvrlabs</groupId>
   <artifactId>coilbase-jex</artifactId>
-  <version>0.4.0</version>
+  <version>0.5.0</version>
 </dependency>
 ```
 
@@ -131,12 +131,12 @@ repositories {
 }
 
 dependencies {
-    implementation("xyz.pvrlabs:coilbase-jex:0.4.0")
+    implementation("xyz.pvrlabs:coilbase-jex:0.5.0")
 }
 ```
 
 For Java 17+ applications using Core on its own or with another HTTP framework,
-use `xyz.pvrlabs:coilbase-core:0.4.0`. See the [release notes](RELEASE_NOTES.md)
+use `xyz.pvrlabs:coilbase-core:0.5.0`. See the [release notes](RELEASE_NOTES.md)
 for compatibility expectations.
 Applications supply their own JDBC driver, datasource or pool, and row mappers.
 See [Database Configuration](docs/database-configuration.md) for H2, PostgreSQL
