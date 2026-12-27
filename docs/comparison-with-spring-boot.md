@@ -19,9 +19,10 @@ See the [Spring Boot feature roadmap](spring-boot-feature-roadmap.md) for curren
 | Area | Spring Boot | CoilBase |
 | --- | --- | --- |
 | Application structure | Container-assembled layers | Repositories, services, and controllers wired in application code |
-| Dependency injection | Container injection and scanning | Constructor wiring. No container is included |
+| Dependency injection | Container injection and scanning | [Explicit constructor wiring](#application-configuration-and-dependency-injection) in ordinary Java |
 | Auto-configuration | Starters and conditional infrastructure | None. The application constructs its dependencies |
 | HTTP | Spring MVC or WebFlux | Host routing. `coilbase-jex` adds startup, JSON, errors, and lifecycle |
+| Application lifecycle | [Spring Boot application events](https://docs.spring.io/spring-boot/reference/features/spring-application.html) and container-managed [bean lifecycle callbacks](https://docs.spring.io/spring-framework/reference/core/beans/factory-nature.html) | **Availability:** Unreleased (0.5.0-SNAPSHOT). Jex applications explicitly register [lifecycle listeners](application-lifecycle.md) for startup and reverse-order shutdown before the datasource closes. |
 | Persistence | JDBC, JPA, or Spring Data | SQL-first Jdbi, with optional dialect overrides |
 | Transactions | Declarative `@Transactional`, propagation and rollback rules | Explicit transactions scoped to a Jdbi instance and thread; nested operations join the existing transaction |
 | Configuration | Property binding and profiles | Typed Java settings with defaults, validation, and environment or JVM system property overrides |
@@ -31,19 +32,33 @@ Wiring, SQL, and configuration status are in [Getting started](getting-started.m
 [Database configuration](database-configuration.md), and
 [Application configuration](application-configuration.md).
 
-## Explicit wiring
+## Application configuration and dependency injection
 
-Automatic configuration is convenient: common libraries connect with little application code. It also leaves behavior
-implicit. Conditional dependencies decide what gets created, and tracing those decisions becomes debugging and maintenance
-work.
+In Spring Boot, a [Spring configuration class](https://docs.spring.io/spring-framework/reference/core/beans/java/basic-concepts.html)
+can declare `@Bean` methods. The container resolves their parameters and manages
+bean scopes. In CoilBase, application code calls constructors or factory methods
+and passes shared instances to their consumers. Adding a library to the classpath
+does not activate a CoilBase integration.
 
-CoilBase does not build that machinery. For the applications it targets, those costs are not justified. Collaborators are
-ordinary Java constructors. Datasource setup, SQL dialect, route registration, and error mappings stay at the composition
-root. Startup order and resource ownership stay visible. IDE navigation follows normal Java references, with no component
-scan required.
+For a small application, follow [Hello CoilBase](../examples/hello-coilbase)
+and wire the objects where you register the controller. For a feature with
+several dependencies, a configuration class gives Spring developers a
+familiar place to look for construction decisions.
 
-In a larger application that repetition can matter. A managed container is a reasonable fit when shared scopes and a wide
-set of conditional infrastructure are the goal. CoilBase is for applications that prefer the wiring to remain in source.
+### From Spring beans to application-owned components
+
+**Availability:** Unreleased (0.5.0-SNAPSHOT).
+
+| Spring concept | Job Service example |
+| --- | --- |
+| `@Configuration` and `@Bean` | `JobConfiguration.create(db)` calls protected Java factories in dependency order. |
+| Singleton scope | The application calls `create` once and shares the resulting components. Calling a factory again can create another instance. |
+| Test-specific bean selection | A test subclass overrides one factory and reuses the production assembly. |
+| Bean destruction | A lifecycle listener closes `JobComponents` before CoilBase closes the datasource. |
+
+See [application configuration and dependency injection](application-configuration.md#application-configuration-and-dependency-injection)
+for the code. Applications that need container-managed scopes can choose a
+DI library and keep their services and repositories constructor-injected.
 
 ## Familiar MVC-style controllers
 
@@ -121,8 +136,9 @@ follows current needs and recorded evidence, not a universal or permanent rankin
 An ORM and generated repositories are outside the SQL-first design. Distributed transactions and advanced propagation are
 unsupported.
 
-Applications own authentication and authorization. The [OAuth2 recipe](oauth2.md) shows how to verify JWTs
-and check scopes in a Jex application.
+Applications own account storage, credential verification and authorization.
+The [application security guide](application-security.md) covers Basic, static
+Bearer credentials and the separate OAuth2 recipe for JWTs and scopes.
 
 We recommend [StatLite](statlite-monitoring.md) for lightweight monitoring. Jex applications can opt in with
 `enableMonitoring()` to report HTTP and JVM metrics and automatically sample primary database health when a
@@ -131,6 +147,15 @@ outage. Applications define their own readiness checks. CoilBase does not expose
 
 Versioned migrations are a separate choice. They stay with Flyway or Liquibase. Script helpers run SQL only when the
 application calls them. See [Database configuration](database-configuration.md).
+
+### Browser sessions and Bearer authentication
+
+**Availability:** Unreleased (0.5.0-SNAPSHOT).
+
+For applications that need form login, CSRF-protected browser sessions or
+stateless Bearer authentication, the optional [pac4j module](pac4j.md) provides
+explicit Jex route protection. The [Task Tracker](../examples/pac4j) demonstrates
+how to apply those checks alongside application-owned access rules.
 
 ## Where CoilBase fits
 

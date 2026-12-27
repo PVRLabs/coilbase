@@ -26,10 +26,10 @@ python3 scripts/verify-consumers.py
 This builds and tests a temporary copy of the complete reactor, then deploys it
 only to a temporary `file:` Maven repository. Local installation is skipped.
 The staged artifacts include `xyz.pvrlabs:coilbase-parent` (POM), `coilbase-core`
-and `coilbase-jex`; publishing only the two library JARs is insufficient because
-consumers also need their POMs and the parent POM.
+`coilbase-jex` and `coilbase-jex-pac4j`. Consumers resolve each library and its
+POM along with the shared parent POM.
 
-Two standalone consumer projects are copied outside the producer reactor. Each
+Three standalone consumer projects are copied outside the producer reactor. Each
 starts with its own empty Maven local repository and resolves the staged library
 and parent POM, downloading other dependencies and plugins as needed:
 
@@ -39,6 +39,12 @@ and parent POM, downloading other dependencies and plugins as needed:
   endpoint using the default application base and verifies ISO-8601 JSON strings
   for `Instant`, `LocalDate` and `LocalDateTime`, with no direct Java time module
   dependency in the consumer.
+- pac4j declares only `coilbase-jex-pac4j` plus test-scoped JUnit. It uses the
+  transitive Jex and pac4j APIs to sign in and access a protected route backed
+  by the transitive Caffeine session cache. The same application verifies that
+  browser sessions and diagnostics Basic credentials grant access only to
+  their respective routes. The Core and Jex dependency trees
+  are also checked for the absence of the optional authentication stack.
 
 Logs, staged artifacts, consumer caches, runtime dependency trees and a JSON
 summary are retained under `target/consumer-verification/run-*`. These consumer
@@ -64,6 +70,7 @@ Java 21 (Jex) bytecode targets. No remote artifacts were published.
 After installing the local snapshot with `mvn install`, run from the repository root:
 
 ```sh
+bash verification/pool/smoke.sh absent
 bash verification/pool/smoke.sh 5.1.0
 python3 verification/pool/snapshots.py
 # On GraalVM with native-image installed
@@ -77,6 +84,12 @@ same machine. The absent build excludes HikariCP. The 7.1.0 build serves both
 the plain H2 and pooled H2 cases. Native builds collect tracing metadata in a
 separate JVM and reuse each smoke executable for measurement. Executable sizes
 include the smoke fixture and its test paths.
+
+The absent-provider smoke also checks diagnostics authentication with synthetic
+runtime credentials. It exercises startup without a choice, explicit opt-out,
+and authenticated and denied requests. A second process uses a new password
+and verifies that the previous password is rejected. The native workflow uses
+the same no-fallback executable for both runs.
 
 The JVM isolation check uses HotSpot class initialization logging in a separate
 process with disabled, excluded and plain JDBC cases. It checks CoilBase and

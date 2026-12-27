@@ -6,7 +6,7 @@ import java.util.concurrent.Executors;
 import java.util.concurrent.TimeUnit;
 
 final class JobWorker implements AutoCloseable {
-    private final JobRepository jobs;
+    private final JobService service;
     private final int intervalMillis;
     private final CountDownLatch ready;
     private final CountDownLatch stopping = new CountDownLatch(1);
@@ -14,8 +14,8 @@ final class JobWorker implements AutoCloseable {
     private volatile JobRepository.Counts counts = new JobRepository.Counts(JobRepository.SIZE, 0, 0);
     private volatile boolean stopped;
 
-    JobWorker(JobRepository jobs, boolean paused, int intervalMillis) {
-        this.jobs = jobs;
+    JobWorker(JobService service, boolean paused, int intervalMillis) {
+        this.service = service;
         this.intervalMillis = intervalMillis;
         ready = new CountDownLatch(paused ? 1 : 0);
     }
@@ -32,7 +32,8 @@ final class JobWorker implements AutoCloseable {
         try {
             ready.await();
             while (counts.pending() > 0 && !stopping.await(intervalMillis, TimeUnit.MILLISECONDS)) {
-                counts = jobs.processNext();
+                // Publish the new counts only after the transaction commits.
+                counts = service.processNext();
             }
         } catch (InterruptedException interrupted) {
             Thread.currentThread().interrupt();
@@ -45,12 +46,20 @@ final class JobWorker implements AutoCloseable {
 
     String snapshot() {
         var current = counts;
-        String state;
-        if (stopped) state = "stopped";
-        else if (ready.getCount() > 0) state = "paused";
-        else state = current.pending() == 0 ? "done" : "running";
-        return "worker=" + state + "\npending=" + current.pending() + "\ncompleted=" + current.completed()
-                + "\nfailed=" + current.failed() + "\nlastFailure=" + (current.failed() == 0 ? "none" : "negative_amount");
+        return """
+                worker=%s
+                pending=%s
+                completed=%s
+                failed=%s
+                lastFailure=%s""".formatted(
+                state(current), current.pending(), current.completed(), current.failed(),
+                current.failed() == 0 ? "none" : "negative_amount");
+    }
+
+    private String state(JobRepository.Counts current) {
+        if (stopped) return "stopped";
+        if (ready.getCount() > 0) return "paused";
+        return current.pending() == 0 ? "done" : "running";
     }
 
     @Override

@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>My tasks · Personal tasks</title>
+  <link rel="stylesheet" href="/tasks.css">
+  <script src="/account.js" defer></script>
+</head>
+<body>
+  <main>
+    <header>
+      <div>
+        <h1>My tasks</h1>
+        <p id="identity"></p>
+      </div>
+      <button id="logout" type="button" hidden>Sign out</button>
+    </header>
+    <p id="message" role="status"></p>
+    <section id="account" aria-label="Tasks" hidden>
+      <form id="add-task" method="post" action="/tasks">
+        <label for="title">New task</label>
+        <div class="task-entry">
+          <input id="title" name="title" maxlength="160" required>
+          <button type="submit">Add task</button>
+        </div>
+      </form>
+      <p id="empty" hidden>No tasks yet.</p>
+      <ul id="tasks"></ul>
+      <template id="task-row">
+        <li><span></span><button type="button">Complete</button></li>
+      </template>
+    </section>
+    <noscript><p>Enable JavaScript to manage your tasks.</p></noscript>
+  </main>
+</body>
+</html>

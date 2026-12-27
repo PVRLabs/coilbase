@@ -1,72 +1,66 @@
 package pvrlabs.coilbase.example.jobs;
 
-import com.zaxxer.hikari.HikariDataSource;
 import io.avaje.jex.Jex;
-import java.util.UUID;
 import javax.sql.DataSource;
 import pvrlabs.coilbase.ConfigProperties;
+import pvrlabs.coilbase.jex.ApplicationLifecycleListener;
+import pvrlabs.coilbase.jex.BearerAuth;
 import pvrlabs.coilbase.jex.CoilBaseJexApplication;
 
 public class JobApplication extends CoilBaseJexApplication {
-    private final String authorization;
-    private final boolean paused;
-    private final int invalidJob;
-    private final int intervalMillis;
-    private JobWorker worker;
+    private final BearerAuth bearer;
+    private final JobConfiguration configuration;
+    private final boolean diagnosticsEnabled;
+    private JobComponents jobs;
 
     public static void main(String[] args) {
-        var config = new ConfigProperties();
-        new JobApplication(config).launch(config.integer("app.port", "PORT", 8080, 1, 65535));
+        var config = new JobConfiguration(new ConfigProperties());
+        new JobApplication(config).start(config.port());
     }
 
-    JobApplication(ConfigProperties config) {
-        authorization = "Bearer " + config.required("jobs.token", "JOBS_TOKEN");
-        paused = config.bool("jobs.paused", "JOBS_PAUSED", false);
-        invalidJob = config.integer("jobs.invalid", "JOBS_INVALID", 0, 0, JobRepository.SIZE);
-        intervalMillis = config.integer("jobs.intervalMillis", "JOBS_INTERVAL_MILLIS", 2000, 1, 60000);
+    JobApplication(JobConfiguration configuration) {
+        this.configuration = configuration;
+        bearer = configuration.bearerAuth();
+
         enableMonitoring();
-        if (config.bool("jobs.diagnostics", "JOBS_DIAGNOSTICS", false)) enableDiagnostics();
-    }
-
-    Jex.Server launch(int port) {
-        var server = start(port);
-        try {
-            worker.start();
-            return server;
-        } catch (RuntimeException | Error failure) {
-            try {
-                server.shutdown();
-            } catch (RuntimeException | Error cleanup) {
-                failure.addSuppressed(cleanup);
-            }
-            throw failure;
+        diagnosticsEnabled = configuration.diagnosticsEnabled();
+        if (diagnosticsEnabled) {
+            enableDiagnostics().basicAuth(
+                    configuration.diagnosticsUsername(), configuration.diagnosticsPassword());
         }
+
+        addLifecycleListener(new ApplicationLifecycleListener() {
+            @Override
+            public void afterStart() {
+                jobs.worker().start();
+            }
+
+            @Override
+            public void onShutdown() {
+                if (jobs != null) jobs.close();
+            }
+        });
     }
 
     @Override
     protected DataSource createPrimaryDataSource() {
-        var pool = new HikariDataSource();
-        pool.setJdbcUrl("jdbc:h2:mem:" + UUID.randomUUID());
-        pool.setMaximumPoolSize(2);
-        return pool;
+        return configuration.createDataSource();
     }
 
     @Override
     protected void registerRoutes(Jex jex) {
         jex.config(config -> config.host("127.0.0.1"));
-        jex.filter((ctx, chain) -> {
-            if (authorization.equals(ctx.header("Authorization"))) chain.proceed();
-            else ctx.status(403).text("denied");
-        });
+        jobs = configuration.create(db());
+        if (diagnosticsEnabled) {
+            diagnosticRegistry().register("jobs", jobs.worker()::snapshot);
+        }
 
-        var jobs = new JobRepository(db());
-        jobs.initialize(invalidJob);
-        worker = new JobWorker(jobs, paused, intervalMillis);
-        jex.lifecycle().onShutdown(worker::close, -1);
+        jex.routing().filter("/worker/resume", bearer);
+        jex.routing().filter("/statlite/metrics", bearer);
+        jex.get("/health", ctx -> ctx.text("UP"));
         jex.post("/worker/resume", ctx -> {
-            worker.resume();
+            jobs.worker().resume();
             ctx.status(204);
         });
-        diagnosticRegistry().register("jobs", worker::snapshot);
     }
 }

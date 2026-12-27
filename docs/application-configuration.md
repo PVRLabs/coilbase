@@ -62,6 +62,67 @@ from strict parsing. Its record still owns any rules involving more than one
 setting. Configuration takes effect when the application constructs resources
 using the record.
 
+## Application configuration and dependency injection
+
+CoilBase applications can use constructor injection directly. In
+[Hello CoilBase](../examples/hello-coilbase/src/main/java/pvrlabs/coilbase/example/hello/HelloApplication.java),
+the application creates a repository, passes it to the service and passes
+the service to the controller. A local variable is enough to share an instance.
+
+### A configuration class for a feature
+
+**Availability:** Unreleased (0.5.0-SNAPSHOT).
+
+When a test needs to replace one dependency while keeping the rest of the
+application intact, give the feature a configuration class.
+[Job Service](../examples/job-service/README.md#wiring-and-lifecycle) shows
+one way to do this with ordinary Java. The class names are application
+conventions. CoilBase does not discover or instantiate them.
+
+[JobConfiguration](../examples/job-service/src/main/java/pvrlabs/coilbase/example/jobs/JobConfiguration.java)
+validates the batch settings in its constructor and supplies the HTTP
+settings and datasource. The application delegates its `createPrimaryDataSource()`
+hook to `configuration.createDataSource()`. Once the database is available, it calls
+`configuration.create(db())` once. This method defines which instances are shared.
+
+```java
+public final JobComponents create(RepositoryContext db) {
+    var repository = jobRepository(db);
+    repository.initialize(invalidJob);
+    var service = jobService(db, repository);
+    var worker = jobWorker(service);
+    return new JobComponents(service, worker);
+}
+
+protected JobRepository jobRepository(RepositoryContext db) {
+    return new JobRepository(db);
+}
+```
+
+The application calls two public methods at different lifecycle stages.
+`createDataSource()` supplies the pool that CoilBase will close. The final
+`create(db)` method assembles the batch after the pool is available.
+The batch factories are protected so tests can replace individual dependencies
+while application code uses the same assembly sequence.
+
+Never call overridable factories from a constructor. A subclass may still
+be initializing its own fields.
+[TestJobConfiguration](../examples/job-service/src/test/java/pvrlabs/coilbase/example/jobs/TestJobConfiguration.java)
+overrides `jobRepository` so a test can pause a real write before commit.
+The [shutdown test](../examples/job-service/src/test/java/pvrlabs/coilbase/example/jobs/JobApplicationTest.java)
+also overrides `createDataSource()` to observe when the application closes its pool.
+
+Choose the configuration at the entry point. When development and production
+differ only in values, use the same class with different property values.
+When construction differs, supply a different factory implementation.
+CoilBase leaves that choice to the application.
+
+[JobComponents](../examples/job-service/src/main/java/pvrlabs/coilbase/example/jobs/JobComponents.java)
+exposes the shared service and worker. Its `close()` waits for the worker
+to finish. The application coordinates startup and shutdown with a
+[lifecycle listener](application-lifecycle.md). CoilBase closes the primary
+datasource after the worker stops.
+
 ## Configuration preflight
 
 Because configuration is defined and validated in Java, applications can implement

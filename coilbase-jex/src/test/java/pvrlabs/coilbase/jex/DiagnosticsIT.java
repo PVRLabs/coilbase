@@ -10,6 +10,8 @@ import java.net.http.HttpClient;
 import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
 import java.util.Properties;
+import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicInteger;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.AutoClose;
@@ -54,6 +56,101 @@ class DiagnosticsIT {
     }
 
     @Test
+    void requiresAnExplicitAuthenticationChoice() {
+        var app = new App();
+        app.enableDiagnostics();
+        var failure = assertThrows(IllegalStateException.class, () -> app.start(0));
+        assertEquals("Diagnostics enabled. Call basicAuth(username, password) or basicAuthDisabled() before startup.",
+                failure.getMessage());
+    }
+
+    @Test
+    void diagnosticsAreFrozenBetweenValidationAndRouteInstallation() throws Exception {
+        var configuringRoutes = new CompletableFuture<Void>();
+        var resume = new CompletableFuture<Void>();
+        var app = new App() {
+            @Override protected void registerRoutes(Jex jex) {
+                super.registerRoutes(jex);
+                configuringRoutes.complete(null);
+                resume.orTimeout(5, TimeUnit.SECONDS).join();
+            }
+        };
+        var settings = app.enableDiagnostics().basicAuth("operator", "secret");
+        var startup = CompletableFuture.supplyAsync(() -> app.start(0));
+        try {
+            configuringRoutes.get(5, TimeUnit.SECONDS);
+            assertThrows(IllegalStateException.class, app::enableDiagnostics);
+            assertThrows(IllegalStateException.class, settings::basicAuthDisabled);
+            assertThrows(IllegalStateException.class, () -> settings.memoryEnabled(false));
+        } finally {
+            resume.complete(null);
+            server = startup.get(5, TimeUnit.SECONDS);
+        }
+        request("/diagnostics/memory", 401);
+        request("/diagnostics/memory", 200, "Authorization", "Basic b3BlcmF0b3I6c2VjcmV0");
+    }
+
+    @Test
+    void validatesCredentialsAndFreezesTheChoice() {
+        var app = new App();
+        var settings = app.enableDiagnostics();
+        for (String invalid : new String[]{null, "", " ", "bad\r", "\ud800"}) {
+            assertThrows(IllegalArgumentException.class, () -> settings.basicAuth(invalid, "valid"));
+            assertThrows(IllegalArgumentException.class, () -> settings.basicAuth("valid", invalid));
+        }
+        assertThrows(IllegalArgumentException.class, () -> settings.basicAuth("bad:name", "valid"));
+        settings.basicAuth("valid", " :valid ");
+        assertThrows(IllegalStateException.class, settings::basicAuthDisabled);
+        server = app.start(0);
+        assertThrows(IllegalStateException.class, () -> settings.basicAuth("other", "valid"));
+    }
+
+    @Test
+    void guardsEveryDiagnosticRouteBeforeReadingSuppliers() throws Exception {
+        var app = new App() {
+            @Override
+            protected void registerRoutes(Jex jex) {
+                super.registerRoutes(jex);
+                jex.config(config -> config.contextPath("/app").ignoreTrailingSlashes(true));
+                jex.get("/diagnostics-other/{name}", ctx -> ctx.text("public"));
+            }
+        };
+        String user = "sentinel-cafe\u0301";
+        String password = " sentinel:password ";
+        String token = java.util.Base64.getEncoder().encodeToString(
+                ("sentinel-café:" + password).getBytes(java.nio.charset.StandardCharsets.UTF_8));
+        app.enableDiagnostics().basicAuth(user, password);
+        server = app.start(0);
+        var calls = new AtomicInteger();
+        app.diagnosticRegistry().register("late", () -> "sample-" + calls.incrementAndGet());
+
+        for (String suffix : new String[]{"", "/", "/all", "/application", "/jvm", "/threads", "/memory", "/late", "/unknown"}) {
+            var denied = request("/app/diagnostics" + suffix, 401);
+            assertEquals("", denied.body());
+            assertEquals("no-store", denied.headers().firstValue("Cache-Control").orElseThrow());
+            assertEquals("Basic realm=\"diagnostics\", charset=\"UTF-8\"",
+                    denied.headers().firstValue("WWW-Authenticate").orElseThrow());
+            assertEquals("", request("/app/diagnostics" + suffix, 401,
+                    "Authorization", "Basic " + token, "Authorization", "Basic " + token).body());
+        }
+        for (String invalid : new String[]{"Bearer " + token, "Basic", "Basic !!!", "Basic " + token + "="}) {
+            assertEquals("", request("/app/diagnostics/all", 401, "Authorization", invalid).body());
+        }
+        assertEquals(0, calls.get());
+        assertEquals("ok", request("/app/ok", 200).body());
+        assertEquals("public", request("/app/diagnostics-other/one", 200).body());
+        assertEquals("Unknown diagnostic", request("/app/diagnostics/unknown", 404,
+                "Authorization", "bAsIc   " + token).body());
+        assertEquals("sample-1", request("/app/diagnostics/late", 200, "Authorization", "Basic " + token).body());
+        var all = request("/app/diagnostics/all", 200, "Authorization", "Basic " + token);
+        assertTrue(all.body().contains("== late ==\nsample-2"));
+        for (String secret : new String[]{user, "sentinel-café", password.trim(), token, "Basic " + token}) {
+            assertFalse(all.body().contains(secret));
+            assertFalse(all.headers().map().toString().contains(secret));
+        }
+    }
+
+    @Test
     void isolatesRegistrationsAndBuiltInsAcrossApplications() throws Exception {
         var first = new App() {
             protected javax.sql.DataSource createPrimaryDataSource() {
@@ -63,9 +160,9 @@ class DiagnosticsIT {
             }
         };
         first.diagnosticRegistry().register("jobs", () -> "first");
-        first.enableDiagnostics().memoryEnabled(false);
+        first.enableDiagnostics().basicAuthDisabled().memoryEnabled(false);
         var second = new App();
-        second.enableDiagnostics();
+        second.enableDiagnostics().basicAuthDisabled();
         server = second.start(0);
         var firstServer = first.enableMonitoring().start(0);
         try {
@@ -95,8 +192,9 @@ class DiagnosticsIT {
         var calls = new AtomicInteger();
         disabled.diagnosticRegistry().register("hidden", () -> "calls=" + calls.incrementAndGet());
         server = disabled.start(0);
+        assertThrows(IllegalStateException.class, disabled::enableDiagnostics);
         var enabled = new App();
-        enabled.enableDiagnostics();
+        enabled.enableDiagnostics().basicAuthDisabled();
         var other = enabled.start(0);
         try {
             assertTrue(disabled.diagnosticRegistry().snapshot().containsKey("hidden"));
@@ -121,7 +219,7 @@ class DiagnosticsIT {
     @Test
     void discoversWithoutCollectingAndIsolatesFailuresWithoutMonitoring() throws Exception {
         var app = new App();
-        app.enableDiagnostics();
+        app.enableDiagnostics().basicAuthDisabled();
         assertEquals("Diagnostics already enabled",
                 assertThrows(IllegalStateException.class, app::enableDiagnostics).getMessage());
         var calls = new AtomicInteger();
@@ -175,7 +273,7 @@ class DiagnosticsIT {
             }
         };
         var calls = new AtomicInteger();
-        app.enableDiagnostics();
+        app.enableDiagnostics().basicAuthDisabled();
         app.diagnosticRegistry().register("jobs", () -> "jobs=" + calls.incrementAndGet());
         server = app.start(0);
         for (String suffix : new String[]{"", "/jobs", "/all", "/unknown"}) {
@@ -191,18 +289,20 @@ class DiagnosticsIT {
     void diagnosticReadsDoNotChangeHttpMetrics() throws Exception {
         var app = new App();
         var calls = new AtomicInteger();
-        app.enableDiagnostics();
+        app.enableDiagnostics().basicAuth("operator", "secret");
         app.diagnosticRegistry().register("jobs", () -> String.valueOf(calls.incrementAndGet()));
         server = app.enableMonitoring().start(0);
         get("/ok", 200);
         var mapper = new ObjectMapper();
         var before = mapper.readTree(get("/statlite/metrics", 200)).required("metrics");
         assertEquals(1, before.required("requests_total").asInt());
-        get("/diagnostics", 200);
+        String[] auth = {"Authorization", "Basic b3BlcmF0b3I6c2VjcmV0"};
+        request("/diagnostics/all", 401);
+        request("/diagnostics", 200, auth);
         assertEquals(0, calls.get());
-        get("/diagnostics/jobs", 200);
-        get("/diagnostics/all", 200);
-        get("/diagnostics/missing", 404);
+        request("/diagnostics/jobs", 200, auth);
+        request("/diagnostics/all", 200, auth);
+        request("/diagnostics/missing", 404, auth);
         var after = mapper.readTree(get("/statlite/metrics", 200)).required("metrics");
         assertEquals(2, calls.get());
         for (String key : new String[]{"requests_total", "responses_404_total", "responses_4xx_total",

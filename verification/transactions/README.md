@@ -1,6 +1,6 @@
 # Transaction verification
 
-**Availability:** Unreleased (0.4.1-SNAPSHOT).
+**Availability:** Unreleased (0.5.0-SNAPSHOT).
 
 The [CI workflow](https://github.com/PVRLabs/coilbase/actions/workflows/ci.yml)
 runs one job per database on Java 21. Select a run for the revision under

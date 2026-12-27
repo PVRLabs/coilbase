@@ -6,27 +6,25 @@ import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import com.zaxxer.hikari.HikariDataSource;
+import java.util.Map;
 import java.util.UUID;
 import java.util.concurrent.atomic.AtomicInteger;
-import org.jdbi.v3.core.Jdbi;
-import org.jdbi.v3.core.statement.SqlLogger;
-import org.jdbi.v3.core.statement.StatementContext;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import pvrlabs.coilbase.ConfigProperties;
 import pvrlabs.coilbase.RepositoryContext;
 
-class JobRepositoryTest {
+class JobServiceTest {
     private final HikariDataSource pool = new HikariDataSource();
-    private Jdbi jdbi;
-    private JobRepository jobs;
+    private final ConfigProperties config = new ConfigProperties(Map.of(
+            "jobs.paused", "false", "jobs.invalid", "2", "jobs.intervalMillis", "1"));
+    private RepositoryContext db;
 
     @BeforeEach
     void initialize() {
         pool.setJdbcUrl("jdbc:h2:mem:" + UUID.randomUUID());
-        jdbi = Jdbi.create(pool);
-        jobs = new JobRepository(RepositoryContext.create(jdbi));
-        jobs.initialize(2);
+        db = RepositoryContext.create(pool);
     }
 
     @AfterEach
@@ -36,9 +34,12 @@ class JobRepositoryTest {
 
     @Test
     void persistsTaxOnlyForValidInvoices() {
-        jobs.processNext();
-        jobs.processNext();
-        jobs.processNext();
+        try (var jobs = new JobConfiguration(config).create(db)) {
+            var service = jobs.service();
+            assertEquals(new JobRepository.Counts(5, 1, 0), service.processNext());
+            assertEquals(new JobRepository.Counts(4, 1, 1), service.processNext());
+            assertEquals(new JobRepository.Counts(3, 2, 1), service.processNext());
+        }
 
         assertEquals(new Outcome("completed", 10), outcome(1));
         assertEquals(new Outcome("failed", null), outcome(2));
@@ -49,9 +50,11 @@ class JobRepositoryTest {
     @Test
     void rollsBackTaxAndStatusWhenWorkFailsAfterUpdate() {
         var failure = new IllegalStateException("after update");
-        afterUpdate(jdbi, () -> { throw failure; });
+        var configuration = new TestJobConfiguration(config, context -> { throw failure; });
 
-        assertSame(failure, assertThrows(IllegalStateException.class, jobs::processNext));
+        try (var jobs = configuration.create(db)) {
+            assertSame(failure, assertThrows(IllegalStateException.class, jobs.service()::processNext));
+        }
         assertEquals(new Outcome("pending", null), outcome(1));
     }
 
@@ -59,30 +62,23 @@ class JobRepositoryTest {
     void fatalWorkerFailureEscapesAndLeavesLastCommittedCounts() {
         var updates = new AtomicInteger();
         var failure = new AssertionError("after second update");
-        afterUpdate(jdbi, () -> {
+        var configuration = new TestJobConfiguration(config, context -> {
             if (updates.incrementAndGet() == 2) throw failure;
         });
 
-        try (var worker = new JobWorker(jobs, false, 1)) {
+        try (var jobs = configuration.create(db)) {
+            var worker = jobs.worker();
             assertSame(failure, assertThrows(AssertionError.class, worker::run));
             assertTrue(worker.snapshot().startsWith("worker=stopped\npending=5\ncompleted=1\nfailed=0\n"));
         }
     }
 
     private Outcome outcome(int id) {
-        return jdbi.withHandle(h -> h.createQuery("select status, tax from jobs where id = :id")
+        return db.query("select status, tax from jobs where id = :id", query -> query
                 .bind("id", id)
-                .map((rs, ctx) -> new Outcome(rs.getString("status"), rs.getObject("tax", Integer.class))).one());
+                .map((rs, ctx) -> new Outcome(rs.getString("status"), rs.getObject("tax", Integer.class)))
+                .one());
     }
 
     private record Outcome(String status, Integer tax) {}
-
-    static void afterUpdate(Jdbi jdbi, Runnable action) {
-        jdbi.setSqlLogger(new SqlLogger() {
-            @Override
-            public void logAfterExecution(StatementContext context) {
-                if (context.getRawSql().startsWith("update jobs ")) action.run();
-            }
-        });
-    }
 }

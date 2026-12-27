@@ -9,17 +9,40 @@ if [[ $1 != absent ]]; then
 fi
 "${MVN:-mvn}" "${args[@]}" clean compile org.apache.maven.plugins:maven-dependency-plugin:3.8.1:build-classpath -Dmdep.outputFile=target/cp
 cp="target/classes:$(cat target/cp)"
+# Synthetic runtime credentials used by AbsentSmoke on the JVM and in Native Image.
+export SMOKE_DIAGNOSTICS_USER=smoke-diagnostics-operator
+export SMOKE_DIAGNOSTICS_PASSWORD=smoke-diagnostics-first
+check_auth_logs() {
+    local rotated=smoke-diagnostics-restarted
+    local first_token rotated_token
+    first_token=$(printf '%s:%s' "$SMOKE_DIAGNOSTICS_USER" "$SMOKE_DIAGNOSTICS_PASSWORD" | base64)
+    rotated_token=$(printf '%s:%s' "$SMOKE_DIAGNOSTICS_USER" "$rotated" | base64)
+    if grep -Fq -e "$SMOKE_DIAGNOSTICS_USER" -e "$SMOKE_DIAGNOSTICS_PASSWORD" -e "$rotated" \
+        -e "$first_token" -e "$rotated_token" target/smoke.log target/rotated.log; then
+        echo "Unexpected credential in smoke logs" >&2
+        exit 1
+    fi
+}
+
 if [[ ${2:-} == native ]]; then
     java -agentlib:native-image-agent=config-output-dir=target/metadata -cp "$cp" "$main"
     native-image --no-fallback -H:ConfigurationFileDirectories=target/metadata -cp "$cp" "$main" -o target/smoke
-    target/smoke
+    run=(target/smoke)
 else
-    java -cp "$cp" "$main" 2>&1 | tee target/smoke.log
-    if [[ $main == HikariSmoke ]]; then
-        # One detection failure and one sampling failure across repeated reads.
-        test "$(grep -c 'Database pool diagnostics disabled' target/smoke.log)" -eq 2
-    fi
+    run=(java -cp "$cp" "$main")
 fi
+"${run[@]}" > target/smoke.log 2>&1 || { cat target/smoke.log >&2; exit 1; }
+if [[ $main == AbsentSmoke ]]; then
+    SMOKE_DIAGNOSTICS_PREVIOUS_PASSWORD=$SMOKE_DIAGNOSTICS_PASSWORD \
+        SMOKE_DIAGNOSTICS_PASSWORD=smoke-diagnostics-restarted "${run[@]}" > target/rotated.log 2>&1 \
+        || { cat target/rotated.log >&2; exit 1; }
+    check_auth_logs
+    cat target/rotated.log
+elif [[ ${2:-} != native ]]; then
+    # One detection failure and one sampling failure across repeated reads.
+    test "$(grep -c 'Database pool diagnostics disabled' target/smoke.log)" -eq 2
+fi
+cat target/smoke.log
 if [[ $1 == 7.1.0 && ${2:-} != native ]]; then
     # Fresh process: excluded, disabled and plain JDBC only. Check application
     # classes, never VM-specific initialization order or thread counts.
