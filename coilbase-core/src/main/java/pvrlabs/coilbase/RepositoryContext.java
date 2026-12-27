@@ -56,13 +56,16 @@ public interface RepositoryContext {
     /** Void form of {@link #withHandle(HandleCallback)} with the same handle lifetime. */
     <X extends Exception> void useHandle(HandleConsumer<X> callback) throws X;
     /** Runs a managed transaction callback or joins the current transaction. The handle is
-     * scoped to the callback; a rollback-only outer transaction fails when commit is attempted. */
+     * scoped to the callback. Committing a rollback-only outermost transaction throws
+     * {@link RollbackOnlyException}. */
     <T, X extends Exception> T inTransaction(HandleCallback<T, X> callback) throws X;
     /** Runs handle-free work in a managed transaction, joining an existing transaction.
-     * Use {@link #useTransaction(HandleConsumer)} if the callback throws a checked exception. */
+     * Since {@code Runnable} cannot declare checked exceptions, use
+     * {@link #useTransaction(HandleConsumer)} for callbacks that need to throw them. */
     void transactional(Runnable action);
     /** Runs value-returning handle-free work in a managed transaction, joining an existing one.
-     * Use {@link #inTransaction(HandleCallback)} if the callback throws a checked exception. */
+     * Since {@code Supplier} cannot declare checked exceptions, use
+     * {@link #inTransaction(HandleCallback)} for callbacks that need to throw them. */
     <T> T transactional(Supplier<T> action);
     /** Void form of {@link #inTransaction(HandleCallback)} with the same transaction rules. */
     <X extends Exception> void useTransaction(HandleConsumer<X> callback) throws X;

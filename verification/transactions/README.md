@@ -5,7 +5,7 @@
 The [CI workflow](https://github.com/PVRLabs/coilbase/actions/workflows/ci.yml)
 runs one job per database on Java 21. Select a run for the revision under
 review and open the two `transactions` jobs. Each logs the image, server and
-driver versions and uploads its Surefire reports when available. Check both
+driver versions and uploads any generated Surefire reports. Check both
 jobs for that revision before claiming compatibility.
 
 ## Contract
