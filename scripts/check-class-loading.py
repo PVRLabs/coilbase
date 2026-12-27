@@ -17,7 +17,8 @@ optional = {
     "pvrlabs.coilbase.jex.AuthorizationHeader",
     "pvrlabs.coilbase.diagnostics.DiagnosticRegistry",
     "pvrlabs.coilbase.jex.JexStaticResources",
-    "pvrlabs.coilbase.jex.ApplicationLifecycleListener",
+    "pvrlabs.coilbase.jex.ApplicationLifecycle",
+    "pvrlabs.coilbase.jex.ApplicationLifecycle$Listener",
 }
 
 def terminate(signum, frame):

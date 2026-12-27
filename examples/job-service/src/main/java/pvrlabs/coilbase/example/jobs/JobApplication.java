@@ -3,7 +3,6 @@ package pvrlabs.coilbase.example.jobs;
 import io.avaje.jex.Jex;
 import javax.sql.DataSource;
 import pvrlabs.coilbase.ConfigProperties;
-import pvrlabs.coilbase.jex.ApplicationLifecycleListener;
 import pvrlabs.coilbase.jex.BearerAuth;
 import pvrlabs.coilbase.jex.CoilBaseJexApplication;
 
@@ -29,17 +28,11 @@ public class JobApplication extends CoilBaseJexApplication {
                     configuration.diagnosticsUsername(), configuration.diagnosticsPassword());
         }
 
-        addLifecycleListener(new ApplicationLifecycleListener() {
-            @Override
-            public void afterStart() {
-                jobs.worker().start();
-            }
-
-            @Override
-            public void onShutdown() {
+        lifecycle()
+            .afterStart(() -> jobs.worker().start())
+            .onShutdown(() -> {
                 if (jobs != null) jobs.close();
-            }
-        });
+            });
     }
 
     @Override

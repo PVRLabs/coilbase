@@ -129,8 +129,13 @@ class CoilBaseJexApplicationIT {
             }
         };
         var events = new ArrayList<String>();
-        assertThrows(NullPointerException.class, () -> app.addLifecycleListener(null));
-        app.addLifecycleListener(new ApplicationLifecycleListener() {
+        var callbacks = app.lifecycle();
+        assertSame(callbacks, app.lifecycle());
+        assertThrows(NullPointerException.class, () -> callbacks.addListener(null));
+        assertThrows(NullPointerException.class, () -> app.lifecycle().beforeStart(null));
+        assertThrows(NullPointerException.class, () -> app.lifecycle().afterStart(null));
+        assertThrows(NullPointerException.class, () -> app.lifecycle().onShutdown(null));
+        app.lifecycle().addListener(new ApplicationLifecycle.Listener() {
             @Override public void beforeStart() {
                 assertFalse(lifecycle.get().isReady());
                 events.add("before first");
@@ -145,15 +150,14 @@ class CoilBaseJexApplicationIT {
                 events.add("shutdown first");
                 assertEquals(0, app.ds.closes.get());
             }
-        }).addLifecycleListener(new ApplicationLifecycleListener() {
-            @Override public void beforeStart() { events.add("before second"); }
-            @Override public void afterStart() { events.add("after second"); }
-            @Override public void onShutdown() { events.add("shutdown second"); }
-        });
+        }).beforeStart(() -> events.add("before second"))
+          .afterStart(() -> events.add("after second"))
+          .onShutdown(() -> events.add("shutdown second"));
 
         server = app.start(0);
         assertEquals(List.of("before first", "before second", "after first", "after second"), events);
-        assertThrows(IllegalStateException.class, () -> app.addLifecycleListener(new ApplicationLifecycleListener() {}));
+        assertThrows(IllegalStateException.class, app::lifecycle);
+        assertThrows(IllegalStateException.class, () -> callbacks.onShutdown(events::clear));
         server.shutdown();
         server.shutdown();
         server = null;
@@ -169,12 +173,12 @@ class CoilBaseJexApplicationIT {
         var closeFailure = new IllegalStateException("datasource close failed");
         app.ds.closeFailure = closeFailure;
         var events = new ArrayList<String>();
-        app.addLifecycleListener(new ApplicationLifecycleListener() {
+        app.lifecycle().addListener(new ApplicationLifecycle.Listener() {
             @Override public void onShutdown() {
                 events.add("remaining");
                 assertEquals(0, app.ds.closes.get());
             }
-        }).addLifecycleListener(new ApplicationLifecycleListener() {
+        }).addListener(new ApplicationLifecycle.Listener() {
             @Override public void onShutdown() {
                 events.add("failing");
                 throw failure;
@@ -197,11 +201,11 @@ class CoilBaseJexApplicationIT {
         var failure = new IllegalStateException("before start failed");
         var cleanup = new IllegalStateException("cleanup failed");
         var events = new ArrayList<String>();
-        app.addLifecycleListener(new ApplicationLifecycleListener() {
+        app.lifecycle().addListener(new ApplicationLifecycle.Listener() {
             @Override public void beforeStart() { throw failure; }
             @Override public void afterStart() { fail("HTTP startup failed"); }
             @Override public void onShutdown() { events.add("first"); }
-        }).addLifecycleListener(new ApplicationLifecycleListener() {
+        }).addListener(new ApplicationLifecycle.Listener() {
             @Override public void beforeStart() { fail("A previous callback failed"); }
             @Override public void onShutdown() {
                 events.add("second");
@@ -226,10 +230,8 @@ class CoilBaseJexApplicationIT {
         };
         var failure = new IllegalStateException("after start failed");
         var cleanup = new IllegalStateException("cleanup failed");
-        app.addLifecycleListener(new ApplicationLifecycleListener() {
-            @Override public void afterStart() { throw failure; }
-            @Override public void onShutdown() { throw cleanup; }
-        });
+        app.lifecycle().afterStart(() -> { throw failure; });
+        app.lifecycle().onShutdown(() -> { throw cleanup; });
 
         assertSame(failure, assertThrows(IllegalStateException.class, () -> app.start(0)));
         assertEquals(List.of(cleanup), List.of(failure.getSuppressed()));

@@ -21,7 +21,6 @@ import javax.sql.DataSource;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
 import pvrlabs.coilbase.ConfigProperties;
-import pvrlabs.coilbase.jex.ApplicationLifecycleListener;
 
 class JobApplicationTest {
     private static final String BASIC = "Basic dGVzdC1vcDp0ZXN0LXBhc3M=";
@@ -123,12 +122,7 @@ class JobApplicationTest {
         };
         var app = new JobApplication(configuration);
         // Registered last, so this runs just before the worker is asked to stop.
-        app.addLifecycleListener(new ApplicationLifecycleListener() {
-            @Override
-            public void onShutdown() {
-                shuttingDown.countDown();
-            }
-        });
+        app.lifecycle().onShutdown(shuttingDown::countDown);
         var server = app.start(0);
         try {
             assertTrue(updated.await(5, SECONDS));

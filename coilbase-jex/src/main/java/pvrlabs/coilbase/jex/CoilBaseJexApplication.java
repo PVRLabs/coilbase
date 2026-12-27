@@ -7,10 +7,8 @@ import io.avaje.jex.http.HttpStatus;
 import io.avaje.jex.http.NotFoundException;
 import io.avaje.jex.core.json.JacksonJsonService;
 import io.avaje.jex.spi.JsonService;
-import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.IdentityHashMap;
-import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Objects;
@@ -52,7 +50,7 @@ public abstract class CoilBaseJexApplication {
     private static final ErrorResponse NOT_FOUND = new ErrorResponse(404, "not_found");
     private final Map<Class<? extends Exception>, ErrorResponse> errorMappings = new HashMap<>();
     private final Object startupLock = new Object();
-    private List<ApplicationLifecycleListener> lifecycleListeners;
+    private ApplicationLifecycle lifecycle;
     private boolean started;
     private volatile Throwable startupFailure;
     private final AtomicBoolean closed = new AtomicBoolean();
@@ -114,21 +112,16 @@ public abstract class CoilBaseJexApplication {
     }
 
     /**
-     * Registers a listener before startup. Startup callbacks run in registration order
-     * within each phase. A failure stops startup. Shutdown callbacks run in reverse
-     * registration order, including on failed startup. Cleanup continues after a
-     * failure, with subsequent failures suppressed on the first.
-     * @throws NullPointerException if the listener is null
+     * Returns this application's lifecycle for callback registration before startup.
+     * @return the shared lifecycle
      * @throws IllegalStateException if startup was already attempted
      */
-    public final CoilBaseJexApplication addLifecycleListener(ApplicationLifecycleListener listener) {
-        Objects.requireNonNull(listener, "listener");
+    public final ApplicationLifecycle lifecycle() {
         synchronized (startupLock) {
             requireNotStarted();
-            if (lifecycleListeners == null) lifecycleListeners = new ArrayList<>();
-            lifecycleListeners.add(listener);
+            if (lifecycle == null) lifecycle = new ApplicationLifecycle(this::configureBeforeStart);
+            return lifecycle;
         }
-        return this;
     }
 
     /** Builds and runs the application on {@code PORT}, or 8080 when it is unset. Call once. */
@@ -152,13 +145,10 @@ public abstract class CoilBaseJexApplication {
      */
     public final Jex.Server start(int port) {
         JexDiagnostics startupDiagnostics;
-        List<ApplicationLifecycleListener> listeners;
         synchronized (startupLock) {
             requireNotStarted();
             started = true;
             startupDiagnostics = diagnostics;
-            listeners = lifecycleListeners;
-            lifecycleListeners = null;
         }
         Jex.Server server = null;
         try {
@@ -187,15 +177,11 @@ public abstract class CoilBaseJexApplication {
             if (monitoring != null) monitoring.instrumentUnmatchedRequests(jex);
 
             jex.port(port);
-            jex.lifecycle().onShutdown(() -> closeOwnedResources(listeners));
-            if (listeners != null) {
-                for (var listener : listeners) listener.beforeStart();
-            }
+            jex.lifecycle().onShutdown(this::closeOwnedResources);
+            if (lifecycle != null) lifecycle.fireBeforeStart();
             server = jex.start();
             if (monitoring != null) monitoring.startDatabaseChecks();
-            if (listeners != null) {
-                for (var listener : listeners) listener.afterStart();
-            }
+            if (lifecycle != null) lifecycle.fireAfterStart();
             return server;
         } catch (RuntimeException | Error failure) {
             // Jex can log shutdown hook failures without rethrowing them.
@@ -207,7 +193,7 @@ public abstract class CoilBaseJexApplication {
                     if (shutdownFailure != failure) failure.addSuppressed(shutdownFailure);
                 }
             }
-            closeOwnedResources(listeners);
+            closeOwnedResources();
             startupFailure = null;
             throw failure;
         }
@@ -320,19 +306,10 @@ public abstract class CoilBaseJexApplication {
 
     private record ErrorResponse(int status, String code) {}
 
-    private void closeOwnedResources(List<ApplicationLifecycleListener> listeners) {
+    private void closeOwnedResources() {
         if (!closed.compareAndSet(false, true)) return;
         Throwable original = startupFailure;
-        Throwable failure = original;
-        if (listeners != null) {
-            for (int i = listeners.size() - 1; i >= 0; i--) {
-                try {
-                    listeners.get(i).onShutdown();
-                } catch (RuntimeException | Error ex) {
-                    failure = recordFailure(failure, ex);
-                }
-            }
-        }
+        Throwable failure = lifecycle == null ? original : lifecycle.fireShutdown(original);
         if (monitoring != null) {
             try {
                 monitoring.close();
@@ -354,7 +331,7 @@ public abstract class CoilBaseJexApplication {
         throw (RuntimeException) failure;
     }
 
-    private static Throwable recordFailure(Throwable first, Throwable next) {
+    static Throwable recordFailure(Throwable first, Throwable next) {
         if (first == null) return next;
         if (first != next) first.addSuppressed(next);
         return first;

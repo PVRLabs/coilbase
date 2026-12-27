@@ -2,24 +2,24 @@
 
 **Availability:** Unreleased (0.5.0-SNAPSHOT).
 
-In a `CoilBaseJexApplication`, register an `ApplicationLifecycleListener` before calling `start()` or
-`start(port)`. Override only the callbacks you need. For example, the
-[Job Service](../examples/job-service) starts its worker once HTTP is ready
-and waits for it to finish any in-flight transaction before the pool closes.
+Use `app.lifecycle()` to register callbacks before starting a
+`CoilBaseJexApplication`. Pass a lambda or method reference to `beforeStart`,
+`afterStart` or `onShutdown`. For example, [Job Service](../examples/job-service)
+starts its worker once HTTP is ready and waits for it to finish any in-flight
+transaction before the pool closes.
 
 ```java
-addLifecycleListener(new ApplicationLifecycleListener() {
-    @Override
-    public void afterStart() {
-        jobs.worker().start();
-    }
-
-    @Override
-    public void onShutdown() {
+lifecycle()
+    .afterStart(() -> jobs.worker().start())
+    .onShutdown(() -> {
         if (jobs != null) jobs.close();
-    }
-});
+    });
 ```
+
+If a component implements `ApplicationLifecycle.Listener`, register it with
+`app.lifecycle().addListener(component)`. Both forms share the same callback
+order and failure handling. Once startup begins, accessing `lifecycle()` or
+registering through a previously obtained reference throws `IllegalStateException`.
 
 ## Callback order and cleanup
 

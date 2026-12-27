@@ -14,9 +14,10 @@ and [Task Tracker example](examples/pac4j).
 
 **Availability:** Unreleased (0.5.0-SNAPSHOT).
 
-Register an `ApplicationLifecycleListener` with `addLifecycleListener(...)` to
-run callbacks before and after Jex starts and on shutdown. Shutdown callbacks
-run in reverse order before the datasource closes, including on startup failure.
+Use `app.lifecycle()` to register `beforeStart`, `afterStart` and `onShutdown`
+callbacks or pass an `ApplicationLifecycle.Listener` to `addListener`.
+Shutdown callbacks run in reverse order before the datasource closes,
+including on startup failure.
 See [Application lifecycle listeners](docs/application-lifecycle.md).
 
 ### Fixed credentials for Jex routes

@@ -156,7 +156,7 @@ the repository, service and worker in dependency order. Its final
 [JobComponents](src/main/java/pvrlabs/coilbase/example/jobs/JobComponents.java)
 shares the service and worker for the lifetime of the batch.
 
-The application uses one [lifecycle listener](../../docs/application-lifecycle.md)
+The application uses [lifecycle callbacks](../../docs/application-lifecycle.md)
 to start [JobWorker](src/main/java/pvrlabs/coilbase/example/jobs/JobWorker.java)
 after Jex starts and close the components on shutdown. It registers the
 `jobs` contributor only when diagnostics are enabled.
