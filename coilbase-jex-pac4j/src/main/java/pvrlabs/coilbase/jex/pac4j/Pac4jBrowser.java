@@ -76,7 +76,7 @@ public final class Pac4jBrowser {
         }
         var web = JexContext.withForm(request, origin);
         int status = sessions.withSessionLock(() -> {
-            int result = authorize(web);
+            int result = authorize(web, true);
             if (result == 204) {
                 sessions.destroySession(web);
             }
@@ -106,9 +106,9 @@ public final class Pac4jBrowser {
 
     private boolean allow(Context request) {
         request.header("Cache-Control", "no-store");
-        var web = safeMethod(request.method()) ? new JexContext(request, origin)
-            : JexContext.withForm(request, origin);
-        int status = sessions.withSessionLock(() -> authorize(web));
+        boolean requiresCsrf = !safeMethod(request.method());
+        var web = requiresCsrf ? JexContext.withForm(request, origin) : new JexContext(request, origin);
+        int status = sessions.withSessionLock(() -> authorize(web, requiresCsrf));
         if (status == 204) {
             return true;
         }
@@ -116,14 +116,13 @@ public final class Pac4jBrowser {
         return false;
     }
 
-    private int authorize(JexContext web) {
+    private int authorize(JexContext web, boolean requiresCsrf) {
         var profile = sessions.get(web, BrowserSessions.PROFILE).map(UserProfile.class::cast)
             .filter(user -> !user.isExpired());
         if (profile.isEmpty()) {
             return 401;
         }
-        if (!safeMethod(web.getRequestMethod())
-                && !csrf.isAuthorized(web, sessions, List.of(profile.get()))) {
+        if (requiresCsrf && !csrf.isAuthorized(web, sessions, List.of(profile.get()))) {
             return 403;
         }
         web.request().attribute(UserProfile.class, profile.get());

@@ -2,13 +2,16 @@ package example;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
 import java.net.URI;
+import java.net.URLEncoder;
 import java.net.http.HttpClient;
 import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
+import java.nio.charset.StandardCharsets;
 import java.time.Duration;
 import java.util.Map;
 import java.util.Optional;
@@ -20,12 +23,38 @@ class TaskTrackerTest {
     private static final ObjectMapper JSON = new ObjectMapper();
 
     private static ConfigProperties properties() {
+        return properties("alice-test-password", "bob-test-password");
+    }
+
+    private static ConfigProperties properties(String alice, String bob) {
         return new ConfigProperties(Map.of(
             "tasks.http.port", "0",
             "tasks.origin", "https://localhost",
-            "tasks.alice.password", "alice-test-password",
-            "tasks.bob.password", "bob-test-password",
+            "tasks.alice.password", alice,
+            "tasks.bob.password", bob,
             "tasks.api.token", "alice-test-api-token"));
+    }
+
+    @Test
+    void configurationAndLoginEnforceBcryptByteLimit() throws Exception {
+        String ascii = "a".repeat(72);
+        String accented = "é".repeat(36);
+        String euros = "€".repeat(25);
+        for (String oversized : new String[] {ascii + "x", accented + "x", euros}) {
+            var failure = assertThrows(IllegalArgumentException.class,
+                () -> new TaskConfiguration(properties(oversized, accented)));
+            assertEquals("tasks.alice.password exceeds bcrypt's 72-byte limit", failure.getMessage());
+        }
+
+        var config = new TaskConfiguration(properties(ascii, accented));
+        var server = new TaskTrackerApplication(config).start(config.port());
+        try (var http = HttpClient.newHttpClient()) {
+            var client = new Client(http, "http://127.0.0.1:" + server.port());
+            client.login("alice", ascii, ascii + "x", euros);
+            client.login("bob", accented, accented + "x");
+        } finally {
+            server.shutdown();
+        }
     }
 
     @Test
@@ -113,7 +142,7 @@ class TaskTrackerTest {
     }
 
     private record Client(HttpClient http, String origin) {
-        String login(String username, String password) throws Exception {
+        String login(String username, String password, String... rejectedPasswords) throws Exception {
             var csrf = send("/login/csrf", null, null, null, null);
             assertEquals(200, csrf.statusCode());
             assertEquals("no-store", csrf.headers().firstValue("Cache-Control").orElseThrow());
@@ -122,7 +151,12 @@ class TaskTrackerTest {
             var rejected = send("/login", "username=" + username + "&password=wrong", anonymous, token, null);
             assertEquals(401, rejected.statusCode());
 
-            String form = "username=" + username + "&password=" + password;
+            String prefix = "username=" + username + "&password=";
+            for (String invalid : rejectedPasswords) {
+                String body = prefix + URLEncoder.encode(invalid, StandardCharsets.UTF_8);
+                assertEquals(401, send("/login", body, anonymous, token, null).statusCode());
+            }
+            String form = prefix + URLEncoder.encode(password, StandardCharsets.UTF_8);
             var login = send("/login", form, anonymous, token, null);
             assertEquals(204, login.statusCode());
             return cookie(login);

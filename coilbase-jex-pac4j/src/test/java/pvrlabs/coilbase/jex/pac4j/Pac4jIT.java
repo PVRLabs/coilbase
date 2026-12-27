@@ -55,7 +55,9 @@ class Pac4jIT {
             .get("/login", c -> c.text(browser.csrfToken(c)))
             .post("/login", browser::login)
             .get("/csrf", browser.require(c -> c.text(browser.csrfToken(c))))
+            .routing(routes -> routes.head("/me", browser.require(c -> c.writeEmpty(200))))
             .get("/me", browser.require(c -> c.text(c.attribute(UserProfile.class).getId())))
+            .put("/change", browser.require(c -> c.writeEmpty(204)))
             .post("/change", browser.require(c -> c.writeEmpty(204)))
             .get("/logout", browser::logout)
             .post("/logout", browser::logout)
@@ -85,6 +87,12 @@ class Pac4jIT {
         assertNotEquals(anonymous, authenticated);
         assertEquals(401, send("/me", null, anonymous, null, null).statusCode());
         assertEquals("alice", send("/me", null, authenticated, null, null).body());
+        var head = request("/me", null, authenticated, null, null)
+            .method("HEAD", HttpRequest.BodyPublishers.noBody()).build();
+        assertEquals(200, http.send(head, HttpResponse.BodyHandlers.discarding()).statusCode());
+        var put = request("/change", null, authenticated, null, null)
+            .PUT(HttpRequest.BodyPublishers.noBody()).build();
+        assertEquals(403, http.send(put, HttpResponse.BodyHandlers.discarding()).statusCode());
         assertEquals(403, send("/change", "", authenticated, loginPage.body(), null).statusCode());
 
         String token = send("/csrf", null, authenticated, null, null).body();

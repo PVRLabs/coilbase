@@ -12,6 +12,8 @@ import org.pac4j.core.profile.UserProfile;
 import org.springframework.security.crypto.bcrypt.BCrypt;
 
 final class TaskAuthentication {
+    static final int MAX_PASSWORD_BYTES = 72;
+
     private final UserRepository users;
     private final byte[] apiToken;
     private final String dummyHash = BCrypt.hashpw("unused", BCrypt.gensalt());
@@ -21,9 +23,13 @@ final class TaskAuthentication {
         this.apiToken = apiToken.getBytes(StandardCharsets.UTF_8);
     }
 
+    static boolean exceedsPasswordLimit(String value) {
+        return value.length() > MAX_PASSWORD_BYTES || value.getBytes(StandardCharsets.UTF_8).length > MAX_PASSWORD_BYTES;
+    }
+
     Optional<Credentials> password(Credentials credentials) {
         var input = (UsernamePasswordCredentials) credentials;
-        if (input.getUsername().length() > 80 || input.getPassword().getBytes(StandardCharsets.UTF_8).length > 72) {
+        if (input.getUsername().length() > 80 || exceedsPasswordLimit(input.getPassword())) {
             return Optional.empty();
         }
         var account = users.findByUsername(input.getUsername());

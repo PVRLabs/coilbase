@@ -2,7 +2,6 @@ package example;
 
 import com.zaxxer.hikari.HikariDataSource;
 import java.net.URI;
-import java.nio.charset.StandardCharsets;
 import java.time.Duration;
 import java.util.UUID;
 import javax.sql.DataSource;
@@ -77,8 +76,9 @@ class TaskConfiguration {
 
     private static String password(ConfigProperties properties, String property, String environment) {
         String password = properties.required(property, environment);
-        if (password.getBytes(StandardCharsets.UTF_8).length > 72) {
-            throw new IllegalArgumentException(property + " exceeds bcrypt's 72-byte limit");
+        if (TaskAuthentication.exceedsPasswordLimit(password)) {
+            throw new IllegalArgumentException(property + " exceeds bcrypt's "
+                + TaskAuthentication.MAX_PASSWORD_BYTES + "-byte limit");
         }
         return password;
     }
