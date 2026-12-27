@@ -31,6 +31,12 @@ Call `browser.csrfToken(context)` when rendering a form or serving its token
 through a same-origin JSON endpoint. Include it as a `pac4jCsrfToken` field
 in a URL-encoded form or send it in the header of the same name.
 Login, logout, and protected methods other than GET and HEAD require it.
+
+Forms and browser tabs can share the same token throughout a session.
+Successful login starts a new session and invalidates the login form's token.
+Fetch a fresh token before the next protected write or logout. Logout and
+session expiration invalidate the authenticated session's token.
+
 Form parsing uses Jex's request body limit. Jex 3.7 defaults to 1,000,000 bytes
 and rejects forms with unknown lengths or lengths above a positive limit.
 Keep `JexConfig.maxRequestSize` positive to retain that bound.

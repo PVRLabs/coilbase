@@ -36,7 +36,12 @@ public final class Pac4jBrowser {
         tokens.setRotateTokens(false);
     }
 
-    /** Returns the token to embed in a form or send in the corresponding request header. */
+    /**
+     * Returns the current session's CSRF token for the {@value #CSRF_TOKEN} form field
+     * or request header. Repeated calls in the same session return the same token.
+     * Successful login starts a new session. Fetch a fresh token before the next
+     * protected write or logout. Logout and session expiration invalidate the token.
+     */
     public String csrfToken(Context request) {
         request.header("Cache-Control", "no-store");
         return sessions.withSessionLock(() -> tokens.get(new JexContext(request, origin), sessions));
