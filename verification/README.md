@@ -7,8 +7,15 @@ Consumer verification is a specialized packaging and integration check. It is
 not required for routine local development. Use focused tests and the standard
 Maven reactor build for ordinary implementation changes. Run this check locally
 when investigating or validating changes to Maven packaging, dependency scopes,
-or public API compatibility, or when preparing a release. The Java 21 CI job
-runs it explicitly.
+or public API compatibility, or when preparing a release.
+
+[Extended verification](../.github/workflows/extended.yml) runs the standalone
+consumers, generator smoke test and JVM pool snapshots on Java 21.
+[Native Image smoke](../.github/workflows/native-smoke.yml) builds and tests
+Hello and the pool consumer. Both workflows check the default branch nightly
+at 10:17 UTC (2:17 AM PST or 3:17 AM PDT). Each skips its expensive jobs
+if its last successful scheduled run covered the same commit. Manual runs always execute the checks.
+Run both workflows on each [release candidate](../docs/releasing.md).
 
 Run from the project root with JDK 21+, Maven and Python 3:
 

@@ -57,11 +57,21 @@ for compact Maven output; use `mvn` in its place if unavailable.
    HTTP smoke. Record Java versions, test counts, and evidence for the candidate.
    Retain and verify the seven release artifacts from the tested build. The
    standalone consumer script stages a separate build.
-3. Commit the release source and documentation and push the commit. Wait for
-   [CI](../.github/workflows/ci.yml) and
-   [Native Image smoke](../.github/workflows/native-smoke.yml) to succeed on
-   that exact commit. Record both workflow runs before tagging it. Create a
-   GitHub release in `PVRLabs/coilbase` with the release notes.
+3. Push the release candidate and manually run
+   [Extended verification](../.github/workflows/extended.yml) and
+   [Native Image smoke](../.github/workflows/native-smoke.yml) on its branch.
+   Replace `BRANCH` with the candidate branch name.
+
+   ```sh
+   gh workflow run extended.yml --ref BRANCH
+   gh workflow run native-smoke.yml --ref BRANCH
+   ```
+
+   Before tagging, verify that [CI](../.github/workflows/ci.yml) and both
+   workflows passed on the exact candidate commit. Check the standalone
+   consumers, generator, JVM pool snapshots and both native builds. Record
+   links to all three runs. Create a GitHub release in `PVRLabs/coilbase`
+   with the release notes.
    Mark preview versions as prereleases.
    Upload these seven files, using the chosen version in every filename:
    `coilbase-parent-VERSION.pom`, and the POM, JAR and sources JAR for each of
