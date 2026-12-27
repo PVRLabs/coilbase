@@ -29,7 +29,7 @@ Spring Data repositories, JPA/Hibernate entity management, security, Actuator, s
 
 ## Migrate application authentication
 
-**Availability:** Unreleased (0.5.0-SNAPSHOT).
+**Availability:** Since 0.5.0.
 
 For Spring Security setups built around form login, CSRF-protected browser
 sessions or application-validated Bearer credentials, use the optional

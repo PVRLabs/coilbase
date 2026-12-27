@@ -1,6 +1,6 @@
 # Task Tracker authentication resource usage
 
-**Availability:** Unreleased (0.5.0-SNAPSHOT).
+**Availability:** Since 0.5.0.
 
 Under load, the full Task Tracker used **140.1 MiB** of process memory
 (RSS), **22.0 MiB more (+18.6%)** than the baseline with authentication

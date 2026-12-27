@@ -1,6 +1,6 @@
 # pac4j authentication for Jex
 
-**Availability:** Unreleased (0.5.0-SNAPSHOT).
+**Availability:** Since 0.5.0.
 
 The optional `xyz.pvrlabs:coilbase-jex-pac4j` module provides browser and
 Bearer authentication handlers. Configure pac4j's `FormClient` and

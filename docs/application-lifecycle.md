@@ -1,6 +1,6 @@
 # Application lifecycle listeners
 
-**Availability:** Unreleased (0.5.0-SNAPSHOT).
+**Availability:** Since 0.5.0.
 
 Use `app.lifecycle()` to register callbacks before starting a
 `CoilBaseJexApplication`. Pass a lambda or method reference to `beforeStart`,

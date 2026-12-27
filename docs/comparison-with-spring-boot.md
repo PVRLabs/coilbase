@@ -22,7 +22,7 @@ See the [Spring Boot feature roadmap](spring-boot-feature-roadmap.md) for curren
 | Dependency injection | Container injection and scanning | [Explicit constructor wiring](#application-configuration-and-dependency-injection) in ordinary Java |
 | Auto-configuration | Starters and conditional infrastructure | None. The application constructs its dependencies |
 | HTTP | Spring MVC or WebFlux | Host routing. `coilbase-jex` adds startup, JSON, errors, and lifecycle |
-| Application lifecycle | [Spring Boot application events](https://docs.spring.io/spring-boot/reference/features/spring-application.html) and container-managed [bean lifecycle callbacks](https://docs.spring.io/spring-framework/reference/core/beans/factory-nature.html) | **Availability:** Unreleased (0.5.0-SNAPSHOT). Jex applications explicitly register [lifecycle listeners](application-lifecycle.md) for startup and reverse-order shutdown before the datasource closes. |
+| Application lifecycle | [Spring Boot application events](https://docs.spring.io/spring-boot/reference/features/spring-application.html) and container-managed [bean lifecycle callbacks](https://docs.spring.io/spring-framework/reference/core/beans/factory-nature.html) | **Availability:** Since 0.5.0. Jex applications explicitly register [lifecycle listeners](application-lifecycle.md) for startup and reverse-order shutdown before the datasource closes. |
 | Persistence | JDBC, JPA, or Spring Data | SQL-first Jdbi, with optional dialect overrides |
 | Transactions | Declarative `@Transactional`, propagation and rollback rules | Explicit transactions scoped to a Jdbi instance and thread; nested operations join the existing transaction |
 | Configuration | Property binding and profiles | Typed Java settings with defaults, validation, and environment or JVM system property overrides |
@@ -47,7 +47,7 @@ familiar place to look for construction decisions.
 
 ### From Spring beans to application-owned components
 
-**Availability:** Unreleased (0.5.0-SNAPSHOT).
+**Availability:** Since 0.5.0.
 
 | Spring concept | Job Service example |
 | --- | --- |
@@ -150,7 +150,7 @@ application calls them. See [Database configuration](database-configuration.md).
 
 ### Browser sessions and Bearer authentication
 
-**Availability:** Unreleased (0.5.0-SNAPSHOT).
+**Availability:** Since 0.5.0.
 
 For applications that need form login, CSRF-protected browser sessions or
 stateless Bearer authentication, the optional [pac4j module](pac4j.md) provides

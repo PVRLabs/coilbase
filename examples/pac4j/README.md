@@ -1,6 +1,6 @@
 # Personal task tracker
 
-**Availability:** Unreleased (0.5.0-SNAPSHOT).
+**Availability:** Since 0.5.0.
 
 Sign in as Alice or Bob, add a personal task, and mark it complete. Each account
 can see and update only its own tasks. H2 runs in memory, with two seeded accounts

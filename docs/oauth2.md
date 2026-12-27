@@ -6,7 +6,7 @@ have different requirements. The [runnable recipe](https://github.com/PVRLabs/ex
 covers the REST resource server and provides a local JWKS fixture.
 
 For application-owned form login and Bearer credential validation, see the
-[optional pac4j integration](pac4j.md) (unreleased in 0.5.0-SNAPSHOT). OAuth2
+[optional pac4j integration](pac4j.md) (since 0.5.0). OAuth2
 access-token validation and OIDC callbacks stay with the recipes and host
 options described here.
 
